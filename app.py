@@ -50,23 +50,53 @@ class Message(db.Model):
     law_references = db.Column(db.Text)  # JSON string of referenced laws/sections
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-# Create AI service instance
-arki_ai = ArkiAIService(db, Law, Section, Conversation, Message)
+# AI service instance will be created after database initialization
+arki_ai = None
 
 # Routes
 @app.route('/')
 def index():
     return render_template('index.html')
 
+@app.route('/health')
+def health():
+    """Health check endpoint for debugging"""
+    try:
+        # Check if database is accessible
+        law_count = Law.query.count()
+        ai_status = "initialized" if arki_ai is not None else "not initialized"
+        
+        return jsonify({
+            'status': 'healthy',
+            'database': 'connected',
+            'laws_count': law_count,
+            'ai_service': ai_status,
+            'timestamp': datetime.utcnow().isoformat()
+        })
+    except Exception as e:
+        return jsonify({
+            'status': 'unhealthy',
+            'error': str(e),
+            'timestamp': datetime.utcnow().isoformat()
+        }), 500
+
 @app.route('/laws')
 def laws():
-    laws = Law.query.all()
-    return render_template('laws.html', laws=laws)
+    try:
+        laws = Law.query.all()
+        return render_template('laws.html', laws=laws)
+    except Exception as e:
+        print(f"Error in /laws route: {e}")
+        return render_template('laws.html', laws=[])
 
 @app.route('/chat')
 def chat():
-    conversations = Conversation.query.filter_by(session_id=session.get('session_id', '')).order_by(Conversation.updated_at.desc()).all()
-    return render_template('chat.html', conversations=conversations)
+    try:
+        conversations = Conversation.query.filter_by(session_id=session.get('session_id', '')).order_by(Conversation.updated_at.desc()).all()
+        return render_template('chat.html', conversations=conversations)
+    except Exception as e:
+        print(f"Error in /chat route: {e}")
+        return render_template('chat.html', conversations=[])
 
 @app.route('/quiz')
 def quiz():
@@ -74,14 +104,18 @@ def quiz():
 
 @app.route('/api/laws')
 def api_laws():
-    laws = Law.query.all()
-    return jsonify([{
-        'id': law.id,
-        'title': law.title,
-        'code': law.code,
-        'category': law.category,
-        'description': law.description
-    } for law in laws])
+    try:
+        laws = Law.query.all()
+        return jsonify([{
+            'id': law.id,
+            'title': law.title,
+            'code': law.code,
+            'category': law.category,
+            'description': law.description
+        } for law in laws])
+    except Exception as e:
+        print(f"Error in /api/laws route: {e}")
+        return jsonify([])
 
 @app.route('/api/chat', methods=['POST'])
 def api_chat():
@@ -94,9 +128,16 @@ def api_chat():
     
     # Process question with AI
     try:
+        if arki_ai is None:
+            return jsonify({
+                'message': "AI service is not initialized. Please try again in a moment.",
+                'law_references': [],
+                'confidence': 'low'
+            })
         response = arki_ai.process_question(user_message, session['session_id'])
         return jsonify(response)
     except Exception as e:
+        print(f"Error in /api/chat: {e}")
         return jsonify({
             'message': f"I apologize, but I encountered an error while processing your question. Please try again.",
             'law_references': [],
@@ -111,6 +152,12 @@ def api_generate_quiz():
     count = data.get('count', 10)
     
     try:
+        if arki_ai is None:
+            return jsonify({
+                'success': False,
+                'error': 'AI service is not initialized',
+                'questions': []
+            })
         questions = arki_ai.generate_quiz_questions(topic, difficulty, count)
         return jsonify({
             'success': True,
@@ -118,6 +165,7 @@ def api_generate_quiz():
             'count': len(questions)
         })
     except Exception as e:
+        print(f"Error in /api/quiz/generate: {e}")
         return jsonify({
             'success': False,
             'error': str(e),
@@ -154,55 +202,73 @@ def api_get_conversation(conversation_id):
     except Exception as e:
         return jsonify([])
 
-if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-        
-        # Initialize AI service with laws database
-        arki_ai.laws_database = arki_ai._load_laws_database()
-        
-        # Initialize with sample laws from the list
-        if Law.query.count() == 0:
-            sample_laws = [
-                {
-                    'title': 'National Building Code of the Philippines',
-                    'code': 'PD 1096',
-                    'category': 'Building Laws',
-                    'description': 'The main building code governing construction standards in the Philippines'
-                },
-                {
-                    'title': 'Accessibility Law',
-                    'code': 'BP 344',
-                    'category': 'Building Laws',
-                    'description': 'Law ensuring accessibility for persons with disabilities'
-                },
-                {
-                    'title': 'Fire Code of the Philippines',
-                    'code': 'PD 1185',
-                    'category': 'Building Laws',
-                    'description': 'Fire safety regulations for buildings and structures'
-                },
-                {
-                    'title': 'Sanitation Code',
-                    'code': 'PD 856',
-                    'category': 'Building Laws',
-                    'description': 'Health and sanitation requirements for buildings'
-                },
-                {
-                    'title': 'Housing and Land Use Regulatory Board',
-                    'code': 'PD 957',
-                    'category': 'Building Laws',
-                    'description': 'Regulations for housing and land use development'
-                }
-            ]
+# Initialize database and AI service
+def initialize_app():
+    """Initialize the application with database and AI service"""
+    global arki_ai
+    try:
+        with app.app_context():
+            # Create all database tables
+            db.create_all()
             
-            for law_data in sample_laws:
-                law = Law(**law_data)
-                db.session.add(law)
+            # Create AI service instance
+            arki_ai = ArkiAIService(db, Law, Section, Conversation, Message)
             
-            db.session.commit()
-            
-            # Reload laws database after adding sample laws
+            # Initialize AI service with laws database
             arki_ai.laws_database = arki_ai._load_laws_database()
-    
+            
+            # Initialize with sample laws if database is empty
+            if Law.query.count() == 0:
+                sample_laws = [
+                    {
+                        'title': 'National Building Code of the Philippines',
+                        'code': 'PD 1096',
+                        'category': 'Building Laws',
+                        'description': 'The main building code governing construction standards in the Philippines'
+                    },
+                    {
+                        'title': 'Accessibility Law',
+                        'code': 'BP 344',
+                        'category': 'Building Laws',
+                        'description': 'Law ensuring accessibility for persons with disabilities'
+                    },
+                    {
+                        'title': 'Fire Code of the Philippines',
+                        'code': 'PD 1185',
+                        'category': 'Building Laws',
+                        'description': 'Fire safety regulations for buildings and structures'
+                    },
+                    {
+                        'title': 'Sanitation Code',
+                        'code': 'PD 856',
+                        'category': 'Building Laws',
+                        'description': 'Health and sanitation requirements for buildings'
+                    },
+                    {
+                        'title': 'Housing and Land Use Regulatory Board',
+                        'code': 'PD 957',
+                        'category': 'Building Laws',
+                        'description': 'Regulations for housing and land use development'
+                    }
+                ]
+                
+                for law_data in sample_laws:
+                    law = Law(**law_data)
+                    db.session.add(law)
+                
+                db.session.commit()
+                
+                # Reload laws database after adding sample laws
+                arki_ai.laws_database = arki_ai._load_laws_database()
+                
+            print("✅ Database and AI service initialized successfully")
+            
+    except Exception as e:
+        print(f"❌ Error initializing app: {e}")
+        # Don't fail completely, just log the error
+
+# Initialize the app
+initialize_app()
+
+if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)
