@@ -37,6 +37,9 @@ venv.bak/
 .env
 .env.local
 .env.production
+config.env
+*API*Configuration.env
+*API*Configuration.txt
 
 # IDE
 .vscode/

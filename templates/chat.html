@@ -41,61 +41,56 @@
         <!-- Chat Area -->
         <div class="col-md-9">
             <div class="card" style="box-shadow: var(--shadow-lg); border: none;">
-                <div class="card-header" style="background: linear-gradient(135deg, var(--primary-purple), var(--primary-coral)); color: var(--neutral-white); border: none; padding: var(--space-6);">
+                <div class="card-header" style="background: linear-gradient(135deg, #f8f9ff, #e8f0ff); color: var(--neutral-gray-800); border: none; padding: var(--space-6); border-bottom: 1px solid #e5e7eb;">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h5 class="mb-0" id="chatTitle" style="font-weight: 600;">Arki AI Assistant</h5>
-                            <small style="opacity: 0.9;">Ask questions about Philippine architecture laws</small>
+                            <h5 class="mb-0" id="chatTitle" style="font-weight: 600; color: var(--neutral-gray-800);">Arki AI Assistant</h5>
+                            <small style="color: var(--neutral-gray-600);">Ask questions about Philippine architecture laws</small>
                         </div>
-                        <button class="btn btn-sm" onclick="testOpenAI()" style="background: var(--neutral-white); color: var(--primary-purple); border: none; padding: var(--space-2) var(--space-3);">
-                            <i class="fas fa-vial"></i> Test AI
+                        <button class="btn btn-sm" onclick="askSampleQuestion()" style="background: var(--primary-teal); color: var(--neutral-white); border: none; padding: var(--space-2) var(--space-3); border-radius: 6px; font-weight: 500;">
+                            <i class="fas fa-lightbulb"></i> Try Sample Question
                         </button>
                     </div>
                 </div>
                 <div class="card-body p-0">
                     <!-- Chat Messages -->
-                    <div class="chat-container" id="chatContainer">
-                        <div class="text-center py-4" id="welcomeMessage">
-                            <i class="fas fa-robot" style="font-size: var(--font-size-4xl); background: linear-gradient(135deg, var(--primary-teal), var(--primary-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: var(--space-4);"></i>
-                            <h5 style="color: var(--neutral-gray-800); font-weight: 600; margin-bottom: var(--space-3);">Welcome to Arki AI!</h5>
-                            <p style="color: var(--neutral-gray-600); margin-bottom: var(--space-6);">I can help you with questions about Philippine architecture laws, building codes, and construction regulations.</p>
-                            <div class="row g-2 mt-3">
-                                <div class="col-6">
-                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('What is the National Building Code?')">
-                                        What is the National Building Code?
-                                    </button>
-                                </div>
-                                <div class="col-6">
-                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('Tell me about fire safety requirements')">
-                                        Fire safety requirements
-                                    </button>
-                                </div>
-                                <div class="col-6">
-                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('What are accessibility requirements?')">
-                                        Accessibility requirements
-                                    </button>
-                                </div>
-                                <div class="col-6">
-                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('Explain construction laws')">
-                                        Construction laws
-                                    </button>
-                                </div>
+                    <div class="chat-container" id="chatContainer" style="padding: 24px; min-height: 400px;">
+                        <div class="text-center py-5" id="welcomeMessage">
+                            <div style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-purple)); width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+                                <i class="fas fa-robot" style="font-size: 32px; color: white;"></i>
+                            </div>
+                            <h4 style="color: var(--neutral-gray-800); margin-bottom: 12px; font-weight: 600;">Welcome to Arki AI</h4>
+                            <p style="color: var(--neutral-gray-600); margin-bottom: 32px; line-height: 1.6;">Ask me anything about Philippine architecture laws, building codes, and construction regulations.</p>
+                            <div class="d-flex flex-wrap justify-content-center gap-3">
+                                <button class="btn btn-outline-primary btn-sm" onclick="askSampleQuestion('What is the National Building Code?')" style="border-color: var(--primary-teal); color: var(--primary-teal); padding: 8px 16px; border-radius: 8px; font-weight: 500; transition: all 0.2s ease;">
+                                    <i class="fas fa-building"></i> National Building Code
+                                </button>
+                                <button class="btn btn-outline-primary btn-sm" onclick="askSampleQuestion('Tell me about fire safety requirements')" style="border-color: var(--primary-teal); color: var(--primary-teal); padding: 8px 16px; border-radius: 8px; font-weight: 500; transition: all 0.2s ease;">
+                                    <i class="fas fa-fire"></i> Fire Safety
+                                </button>
+                                <button class="btn btn-outline-primary btn-sm" onclick="askSampleQuestion('What are accessibility requirements?')" style="border-color: var(--primary-teal); color: var(--primary-teal); padding: 8px 16px; border-radius: 8px; font-weight: 500; transition: all 0.2s ease;">
+                                    <i class="fas fa-wheelchair"></i> Accessibility
+                                </button>
+                                <button class="btn btn-outline-primary btn-sm" onclick="askSampleQuestion('Explain construction laws')" style="border-color: var(--primary-teal); color: var(--primary-teal); padding: 8px 16px; border-radius: 8px; font-weight: 500; transition: all 0.2s ease;">
+                                    <i class="fas fa-hammer"></i> Construction Laws
+                                </button>
                             </div>
                         </div>
                     </div>
                     
                     <!-- Input Area -->
-                    <div style="padding: var(--space-6); border-top: 1px solid var(--neutral-gray-200); background: var(--neutral-gray-50);">
-                        <div class="input-group" style="box-shadow: var(--shadow-md); border-radius: var(--radius-lg); overflow: hidden;">
-                            <input type="text" class="form-control" id="messageInput" placeholder="Ask about Philippine architecture laws..." onkeypress="handleKeyPress(event)" style="border: none; padding: var(--space-4); font-size: var(--font-size-base);">
-                            <button class="btn btn-primary" onclick="sendMessage()" id="sendButton" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); border: none; padding: var(--space-4) var(--space-6);">
+                    <div style="padding: 24px; border-top: 1px solid #e5e7eb; background: #f9fafb;">
+                        <div class="input-group" style="box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border-radius: 12px; overflow: hidden; background: white;">
+                            <input type="text" class="form-control" id="messageInput" placeholder="Ask about PD 1096, RA 9266, building permits..." onkeypress="handleKeyPress(event)" style="border: none; padding: 16px 20px; font-size: 16px; line-height: 1.5;">
+                            <button class="btn btn-primary" onclick="sendMessage()" id="sendButton" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); border: none; padding: 16px 20px; display: flex; align-items: center; gap: 8px; font-weight: 500;">
                                 <i class="fas fa-paper-plane"></i>
+                                <span>Send</span>
                             </button>
                         </div>
-                        <small style="color: var(--neutral-gray-500); margin-top: var(--space-3); display: block; font-size: var(--font-size-sm);">
-                            <i class="fas fa-info-circle"></i> 
-                            AI responses will include references to specific laws and sections
-                        </small>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 12px; color: #6b7280; font-size: 14px;">
+                            <i class="fas fa-info-circle"></i>
+                            <span>AI responses include law references and MLA citations</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -173,26 +168,62 @@ function addMessageToChat(role, content, isLoading = false, lawReferences = []) 
     messageDiv.className = `message ${role}-message`;
     messageDiv.id = messageId;
     
+    // Function to convert markdown to HTML
+    function markdownToHtml(text) {
+        // Convert **text** to <strong>text</strong>
+        text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        
+        // Convert *text* to <em>text</em>
+        text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        
+        // Convert bullet points to proper HTML lists
+        const lines = text.split('\n');
+        let inList = false;
+        let html = '';
+        
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            
+            if (line.startsWith('- ')) {
+                if (!inList) {
+                    html += '<ul>';
+                    inList = true;
+                }
+                html += '<li>' + line.substring(2) + '</li>';
+            } else {
+                if (inList) {
+                    html += '</ul>';
+                    inList = false;
+                }
+                
+                if (line === '') {
+                    html += '<br>';
+                } else {
+                    html += '<p>' + line + '</p>';
+                }
+            }
+        }
+        
+        if (inList) {
+            html += '</ul>';
+        }
+        
+        return html;
+    }
+    
     let referencesHtml = '';
-    if (lawReferences && lawReferences.length > 0) {
-        referencesHtml = `
-            <div class="mt-3" style="border-top: 1px solid var(--neutral-gray-200); padding-top: var(--space-3);">
-                <small style="color: var(--neutral-gray-600); font-weight: 500;">📚 Law References:</small>
-                <div class="mt-2">
-                    ${lawReferences.map(ref => `
-                        <span class="badge bg-primary me-2 mb-2" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm);">
-                            ${ref.code} - ${ref.title}
-                        </span>
-                    `).join('')}
-                </div>
-            </div>
-        `;
+    // Law References section removed as requested
+    
+    // Format content based on role
+    let formattedContent = content;
+    if (role === 'assistant') {
+        formattedContent = markdownToHtml(content);
     }
     
     messageDiv.innerHTML = `
         <div class="d-flex align-items-start">
             <div class="flex-grow-1">
-                ${content}
+                ${formattedContent}
                 ${referencesHtml}
             </div>
             ${isLoading ? '<div class="spinner-border spinner-border-sm ms-2" role="status"></div>' : ''}
@@ -261,14 +292,28 @@ function loadConversation(conversationId) {
     alert('Conversation loading will be implemented in the next steps!');
 }
 
-// Test OpenAI integration
-function testOpenAI() {
+// Ask a sample question
+function askSampleQuestion() {
+    const sampleQuestions = [
+        "What is PD 1096 and what does it cover?",
+        "Who can prepare architectural plans in the Philippines?",
+        "What are the building permit requirements under the National Building Code?",
+        "What is the scope of practice for architects under RA 9266?",
+        "What are the fire safety requirements for buildings?"
+    ];
+    
+    const randomQuestion = sampleQuestions[Math.floor(Math.random() * sampleQuestions.length)];
+    askQuestion(randomQuestion);
+}
+
+// Test DeepSeek integration
+function testDeepSeek() {
     const testButton = event.target;
     const originalText = testButton.innerHTML;
     testButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
     testButton.disabled = true;
     
-    fetch('/api/test-openai', {
+    fetch('/api/test-deepseek', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -277,9 +322,9 @@ function testOpenAI() {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            alert('✅ OpenAI integration is working!\n\nResponse: ' + data.response.message.substring(0, 100) + '...');
+            alert('✅ DeepSeek integration is working!\n\nResponse: ' + data.response.message.substring(0, 100) + '...');
         } else {
-            alert('❌ OpenAI integration failed!\n\nError: ' + data.error + '\n\nAPI Key Set: ' + data.api_key_set + '\nAPI Key Valid: ' + data.api_key_valid);
+            alert('❌ DeepSeek integration failed!\n\nError: ' + data.error + '\n\nAPI Key Set: ' + data.api_key_set + '\nAPI Key Valid: ' + data.api_key_valid);
         }
     })
     .catch(error => {

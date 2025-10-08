@@ -305,38 +305,188 @@
         
         /* Chat Interface */
         .chat-container {
-            height: 500px;
+            height: 600px;
             overflow-y: auto;
-            border: 1px solid var(--neutral-gray-200);
-            border-radius: var(--radius-lg);
-            padding: var(--space-6);
-            background: var(--neutral-white);
-            box-shadow: var(--shadow-sm);
+            border: none;
+            border-radius: 0;
+            padding: 24px;
+            background: transparent;
+            box-shadow: none;
+            line-height: 1.6;
         }
         
         .message {
-            margin-bottom: var(--space-4);
-            padding: var(--space-4);
-            border-radius: var(--radius-lg);
+            margin-bottom: 24px;
+            padding: 0;
+            border-radius: 0;
             transition: all 0.2s ease;
         }
         
         .user-message {
             background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue));
             color: var(--neutral-white);
-            margin-left: 20%;
-            box-shadow: var(--shadow-md);
+            margin-left: auto;
+            margin-right: 0;
+            padding: 16px 20px;
+            border-radius: 12px;
+            max-width: 70%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: right;
         }
         
         .assistant-message {
-            background: var(--neutral-white);
-            border: 1px solid var(--neutral-gray-200);
-            margin-right: 20%;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            margin-right: 0;
+            margin-left: 0;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            max-width: 100%;
             box-shadow: var(--shadow-sm);
         }
         
         .assistant-message:hover {
             box-shadow: var(--shadow-md);
+        }
+        
+        /* Document-like AI Response Styling */
+        .assistant-message h1, .assistant-message h2, .assistant-message h3 {
+            color: var(--neutral-gray-800);
+            font-weight: 600;
+            margin-top: 24px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+        
+        .assistant-message h1 {
+            font-size: 24px;
+            border-bottom: 2px solid var(--primary-teal);
+            padding-bottom: 8px;
+        }
+        
+        .assistant-message h2 {
+            font-size: 20px;
+            color: var(--primary-teal);
+        }
+        
+        .assistant-message h3 {
+            font-size: 18px;
+            color: var(--neutral-gray-700);
+        }
+        
+        .assistant-message p {
+            margin-bottom: 16px;
+            line-height: 1.7;
+            color: var(--neutral-gray-700);
+        }
+        
+        .assistant-message p:first-child {
+            margin-top: 0;
+        }
+        
+        .assistant-message p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .assistant-message ul, .assistant-message ol {
+            margin-bottom: 16px;
+            padding-left: 24px;
+        }
+        
+        .assistant-message ul:first-child {
+            margin-top: 0;
+        }
+        
+        .assistant-message ul:last-child {
+            margin-bottom: 0;
+        }
+        
+        .assistant-message li {
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+        
+        .assistant-message li:last-child {
+            margin-bottom: 0;
+        }
+        
+        .assistant-message strong {
+            color: var(--neutral-gray-800);
+            font-weight: 600;
+        }
+        
+        .assistant-message em {
+            color: var(--primary-purple);
+            font-style: italic;
+        }
+        
+        /* Inline Citations */
+        .assistant-message a[href^="#"] {
+            background: var(--primary-teal);
+            color: white;
+            text-decoration: none;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            margin: 0 2px;
+            transition: all 0.2s ease;
+        }
+        
+        .assistant-message a[href^="#"]:hover {
+            background: var(--primary-purple);
+            transform: translateY(-1px);
+        }
+        
+        /* References Section */
+        .references-section {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 24px;
+        }
+        
+        .references-section h4 {
+            color: var(--neutral-gray-800);
+            font-weight: 600;
+            margin-bottom: 16px;
+            font-size: 18px;
+        }
+        
+        .references-section ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .references-section li {
+            margin-bottom: 12px;
+            line-height: 1.5;
+            color: var(--neutral-gray-700);
+        }
+        
+        /* Follow-up Questions */
+        .follow-up-questions {
+            margin-top: 24px;
+            padding: 20px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 8px;
+        }
+        
+        .follow-up-questions h5 {
+            color: var(--primary-teal);
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+        
+        .follow-up-questions .btn {
+            margin: 4px 8px 4px 0;
+            padding: 6px 12px;
+            font-size: 14px;
+            border-radius: 6px;
         }
         
         /* Form Elements */

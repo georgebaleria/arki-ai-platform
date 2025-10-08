@@ -5,36 +5,40 @@ from typing import List, Dict, Any, Optional
 from dotenv import load_dotenv
 
 # Load environment variables
-load_dotenv()
+load_dotenv('config.env')
 
-class OpenAIService:
+class DeepSeekService:
     def __init__(self):
-        self.api_key = os.getenv('OPENAI_API_KEY')
+        self.api_key = os.getenv('DEEPSEEK_API_KEY')
         self.client = None
         
-        if self.api_key and self.api_key != 'your_openai_api_key_here' and self.api_key.startswith('sk-'):
+        if self.api_key and self.api_key != 'your_deepseek_api_key_here' and self.api_key.startswith('sk-'):
             try:
-                # Initialize OpenAI client with proper configuration
+                # Initialize OpenAI client with DeepSeek API endpoint
+                import httpx
+                # Create a custom httpx client without proxies
+                http_client = httpx.Client(timeout=30.0)
                 self.client = openai.OpenAI(
                     api_key=self.api_key,
-                    timeout=30.0
+                    base_url="https://api.deepseek.com",
+                    http_client=http_client
                 )
-                print("✅ OpenAI client initialized successfully")
+                print("DeepSeek client initialized successfully")
             except Exception as e:
-                print(f"❌ Failed to initialize OpenAI client: {e}")
+                print(f"Failed to initialize DeepSeek client: {e}")
                 self.client = None
         else:
-            print("⚠️ OpenAI API key not found or invalid. Using fallback AI service.")
+            print("DeepSeek API key not found or invalid. Using fallback AI service.")
     
     def is_available(self) -> bool:
-        """Check if OpenAI service is available"""
+        """Check if DeepSeek service is available"""
         return self.client is not None and self.api_key is not None
     
     def generate_response(self, question: str, context: str, law_references: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """Generate AI response using OpenAI GPT"""
+        """Generate AI response using DeepSeek API"""
         if not self.is_available():
             return {
-                'message': 'OpenAI service is not available. Please check your API key.',
+                'message': 'DeepSeek service is not available. Please check your API key.',
                 'law_references': law_references,
                 'confidence': 'low'
             }
@@ -59,44 +63,79 @@ Context:
 
 Question: {question}
 
-Instructions:
-1. Provide a comprehensive, accurate answer based on the context and law references
-2. Always cite specific law codes (e.g., PD 1096, BP 344) in your response
-3. Be educational and helpful for architecture students
-4. If the question is about procedures, provide step-by-step guidance
-5. If asking about requirements, list them clearly
-6. If asking about penalties, explain them thoroughly
-7. Keep responses informative but concise
-8. Always end with a note about consulting legal professionals for official advice
+CRITICAL INSTRUCTIONS - Follow this EXACT format for ALL responses:
+
+**RESPONSE STRUCTURE (MANDATORY):**
+
+1. **MAIN INFORMATION SECTION:**
+   - Write 2-3 comprehensive paragraphs explaining the topic
+   - Use clear, professional language suitable for academic use
+   - Include specific law references and details
+   - Make it informative and educational
+
+2. **SUMMARY SECTION:**
+   - Start with "SUMMARY" (all caps) as a bold heading
+   - Write 1 introductory paragraph explaining the main concept
+   - Follow with a bulleted list of 3-4 key points
+   - End with 1 concluding sentence that ties everything together
+   - DO NOT repeat "Summary" again - use only "SUMMARY" once
+
+3. **SOURCES SECTION:**
+   - Start with "Sources (MLA Format)" as a bold heading
+   - List sources in proper MLA format as bullet points
+   - Include hyperlinked URLs where available
+   - Use real, verifiable Philippine law sources only
+
+4. **FOLLOW-UP QUESTION:**
+   - End with a helpful follow-up question
+   - Make it relevant to the topic and useful for students
+   - Use format: "Would you like me to [suggestion]? It's helpful for [reason]."
+
+**FORMATTING REQUIREMENTS:**
+- Use clean, document-like formatting
+- No inline citations or numbered references in the main text
+- Use **bold** for headings and emphasis
+- Use bullet points for lists
+- Keep paragraphs well-spaced and readable
+- Use proper legal terminology but keep it accessible
+- CRITICAL: Use "SUMMARY" (all caps) only ONCE - do not repeat "Summary" or "SUMMARY"
+- Each section should have only ONE heading
+
+**QUALITY REQUIREMENTS:**
+- Focus on Philippine architecture laws (PD 1096, BP 344, RA 9266, etc.)
+- Be educational and helpful for architecture students
+- Use real, verifiable sources only
+- Make responses comprehensive but well-organized
+- Always include practical implications for architects
 
 Answer:
 """
             
-            # Generate response using OpenAI
-            print(f"🤖 Sending request to OpenAI for question: {question[:50]}...")
+            # Generate response using DeepSeek
+            print(f"Sending request to DeepSeek for question: {question[:50]}...")
             
             response = self.client.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="deepseek-chat",
                 messages=[
-                    {"role": "system", "content": "You are Arki AI, an expert assistant for Philippine Architecture Laws."},
+                    {"role": "system", "content": "You are Arki AI, an expert assistant for Philippine Architecture Laws. You provide clean, document-like responses with: 1) Main information paragraphs, 2) SUMMARY section (all caps, use only once) with bullet points, 3) Sources in MLA format, 4) Follow-up question. Use clear formatting with bold headings and bullet points. Focus on real Philippine laws only - never fabricate citations."},
                     {"role": "user", "content": prompt}
                 ],
-                max_tokens=1000,
-                temperature=0.7
+                max_tokens=1500,
+                temperature=0.3
             )
             
             ai_response = response.choices[0].message.content.strip()
-            print(f"✅ OpenAI response received: {len(ai_response)} characters")
+            print(f"DeepSeek response received: {len(ai_response)} characters")
             
             return {
                 'message': ai_response,
                 'law_references': law_references,
                 'confidence': 'high',
-                'source': 'openai'
+                'source': 'deepseek'
             }
             
         except Exception as e:
-            print(f"❌ OpenAI API Error: {e}")
+            print(f"DeepSeek API Error: {e}")
             print(f"Error type: {type(e).__name__}")
             return {
                 'message': f"I apologize, but I encountered an error while processing your question. Please try again. Error: {str(e)[:100]}",
@@ -107,7 +146,7 @@ Answer:
             }
     
     def generate_quiz_questions(self, topic: str = None, difficulty: str = 'medium', count: int = 10, laws_context: str = "") -> List[Dict[str, Any]]:
-        """Generate quiz questions using OpenAI"""
+        """Generate quiz questions using DeepSeek"""
         if not self.is_available():
             return []
         
@@ -143,7 +182,7 @@ Only return the JSON array, no other text.
 """
             
             response = self.client.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="deepseek-chat",
                 messages=[
                     {"role": "system", "content": "You are an expert quiz generator for Philippine Architecture Laws."},
                     {"role": "user", "content": prompt}
@@ -157,8 +196,8 @@ Only return the JSON array, no other text.
             return questions
             
         except Exception as e:
-            print(f"OpenAI Quiz Generation Error: {e}")
+            print(f"DeepSeek Quiz Generation Error: {e}")
             return []
 
 # Global instance
-openai_service = OpenAIService()
+deepseek_service = DeepSeekService()

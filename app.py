@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from ai_service import ArkiAIService
 
 # Load environment variables
-load_dotenv()
+load_dotenv('config.env')
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'your-secret-key-here')
@@ -66,17 +66,17 @@ def health():
         law_count = Law.query.count()
         ai_status = "initialized" if arki_ai is not None else "not initialized"
         
-        # Check OpenAI service status
-        from openai_service import openai_service
-        openai_status = "available" if openai_service.is_available() else "not available"
-        api_key_status = "set" if os.getenv('OPENAI_API_KEY') else "not set"
+        # Check DeepSeek service status
+        from deepseek_service import deepseek_service
+        deepseek_status = "available" if deepseek_service.is_available() else "not available"
+        api_key_status = "set" if os.getenv('DEEPSEEK_API_KEY') else "not set"
         
         return jsonify({
             'status': 'healthy',
             'database': 'connected',
             'laws_count': law_count,
             'ai_service': ai_status,
-            'openai_service': openai_status,
+            'deepseek_service': deepseek_status,
             'api_key_status': api_key_status,
             'timestamp': datetime.utcnow().isoformat()
         })
@@ -124,27 +124,27 @@ def api_laws():
         print(f"Error in /api/laws route: {e}")
         return jsonify([])
 
-@app.route('/api/test-openai', methods=['POST'])
-def test_openai():
-    """Test OpenAI integration directly"""
+@app.route('/api/test-deepseek', methods=['POST'])
+def test_deepseek():
+    """Test DeepSeek integration directly"""
     try:
-        from openai_service import openai_service
+        from deepseek_service import deepseek_service
         
         # Get API key info
-        api_key = os.getenv('OPENAI_API_KEY')
+        api_key = os.getenv('DEEPSEEK_API_KEY')
         api_key_set = bool(api_key)
         api_key_valid = api_key and api_key.startswith('sk-') if api_key else False
         
-        print(f"🔍 API Key Status - Set: {api_key_set}, Valid: {api_key_valid}")
-        print(f"🔍 API Key Preview: {api_key[:10]}..." if api_key else "No API key")
+        print(f"API Key Status - Set: {api_key_set}, Valid: {api_key_valid}")
+        print(f"API Key Preview: {api_key[:10]}..." if api_key else "No API key")
         
-        if not openai_service.is_available():
+        if not deepseek_service.is_available():
             return jsonify({
                 'success': False,
-                'error': 'OpenAI service not available',
+                'error': 'DeepSeek service not available',
                 'api_key_set': api_key_set,
                 'api_key_valid': api_key_valid,
-                'openai_client_status': 'not initialized'
+                'deepseek_client_status': 'not initialized'
             })
         
         # Test with a simple question
@@ -152,26 +152,26 @@ def test_openai():
         test_context = "PD 1096 is the National Building Code of the Philippines"
         test_references = [{'code': 'PD 1096', 'title': 'National Building Code', 'category': 'Building Laws'}]
         
-        print(f"🤖 Testing OpenAI with question: {test_question}")
-        response = openai_service.generate_response(test_question, test_context, test_references)
-        print(f"✅ OpenAI response: {response.get('source', 'unknown')}")
+        print(f"Testing DeepSeek with question: {test_question}")
+        response = deepseek_service.generate_response(test_question, test_context, test_references)
+        print(f"DeepSeek response: {response.get('source', 'unknown')}")
         
         return jsonify({
             'success': True,
             'response': response,
             'api_key_set': api_key_set,
             'api_key_valid': api_key_valid,
-            'openai_client_status': 'working'
+            'deepseek_client_status': 'working'
         })
         
     except Exception as e:
-        print(f"❌ OpenAI test error: {e}")
+        print(f"DeepSeek test error: {e}")
         return jsonify({
             'success': False,
             'error': str(e),
-            'api_key_set': bool(os.getenv('OPENAI_API_KEY')),
-            'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False,
-            'openai_client_status': 'error'
+            'api_key_set': bool(os.getenv('DEEPSEEK_API_KEY')),
+            'api_key_valid': os.getenv('DEEPSEEK_API_KEY', '').startswith('sk-') if os.getenv('DEEPSEEK_API_KEY') else False,
+            'deepseek_client_status': 'error'
         })
 
 @app.route('/api/chat', methods=['POST'])
@@ -318,10 +318,10 @@ def initialize_app():
                 # Reload laws database after adding sample laws
                 arki_ai.laws_database = arki_ai._load_laws_database()
                 
-            print("✅ Database and AI service initialized successfully")
+                print("Database and AI service initialized successfully")
             
     except Exception as e:
-        print(f"❌ Error initializing app: {e}")
+        print(f"Error initializing app: {e}")
         # Don't fail completely, just log the error
 
 # Initialize the app
