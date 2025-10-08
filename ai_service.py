@@ -4,6 +4,7 @@ import re
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 import uuid
+from openai_service import openai_service
 
 class ArkiAIService:
     def __init__(self, db=None, Law=None, Section=None, Conversation=None, Message=None):
@@ -239,11 +240,19 @@ class ArkiAIService:
             # Find relevant laws
             relevant_laws = self._find_relevant_laws(keywords, question)
             
-            # Generate response
-            response = self._generate_response(question, relevant_laws)
-            
-            # Enhance response based on question type
-            response = self._enhance_response_for_type(response, question_type, question)
+            # Try OpenAI first if available
+            if openai_service.is_available() and relevant_laws:
+                # Prepare context from relevant laws
+                context = self._prepare_context_for_openai(relevant_laws)
+                law_references = [law_info['law'] for law_info in relevant_laws]
+                
+                # Use OpenAI for enhanced response
+                response = openai_service.generate_response(question, context, law_references)
+            else:
+                # Fallback to local AI
+                response = self._generate_response(question, relevant_laws)
+                # Enhance response based on question type
+                response = self._enhance_response_for_type(response, question_type, question)
             
             # Save conversation if session_id provided
             if session_id:
@@ -304,7 +313,7 @@ class ArkiAIService:
     def generate_quiz_questions(self, topic: str = None, difficulty: str = 'medium', count: int = 10) -> List[Dict[str, Any]]:
         """Generate quiz questions based on laws"""
         try:
-            # Filter laws by topic if specified
+            # Prepare laws context
             relevant_laws = []
             if topic:
                 for law_id, law_data in self.laws_database.items():
@@ -316,6 +325,18 @@ class ArkiAIService:
             if not relevant_laws:
                 return []
             
+            # Prepare context for OpenAI
+            laws_context = ""
+            for law in relevant_laws[:5]:  # Top 5 laws
+                laws_context += f"{law['code']}: {law['title']} - {law['description']}\n"
+            
+            # Try OpenAI first if available
+            if openai_service.is_available():
+                openai_questions = openai_service.generate_quiz_questions(topic, difficulty, count, laws_context)
+                if openai_questions:
+                    return openai_questions
+            
+            # Fallback to local generation
             questions = []
             
             # Generate different types of questions
@@ -368,6 +389,25 @@ class ArkiAIService:
         except Exception as e:
             print(f"Error generating quiz questions: {e}")
             return []
+    
+    def _prepare_context_for_openai(self, relevant_laws: List[Dict[str, Any]]) -> str:
+        """Prepare context string for OpenAI from relevant laws"""
+        context_parts = []
+        
+        for law_info in relevant_laws[:3]:  # Top 3 most relevant laws
+            law = law_info['law']
+            context_parts.append(f"Law: {law['code']} - {law['title']}")
+            context_parts.append(f"Category: {law['category']}")
+            context_parts.append(f"Description: {law['description']}")
+            
+            if law['content']:
+                # Include first 500 characters of content
+                content_preview = law['content'][:500] + "..." if len(law['content']) > 500 else law['content']
+                context_parts.append(f"Content: {content_preview}")
+            
+            context_parts.append("")  # Empty line between laws
+        
+        return "\n".join(context_parts)
     
     def get_conversation_history(self, session_id: str) -> List[Dict[str, Any]]:
         """Get conversation history for a session"""
