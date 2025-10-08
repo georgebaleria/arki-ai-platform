@@ -130,12 +130,21 @@ def test_openai():
     try:
         from openai_service import openai_service
         
+        # Get API key info
+        api_key = os.getenv('OPENAI_API_KEY')
+        api_key_set = bool(api_key)
+        api_key_valid = api_key and api_key.startswith('sk-') if api_key else False
+        
+        print(f"🔍 API Key Status - Set: {api_key_set}, Valid: {api_key_valid}")
+        print(f"🔍 API Key Preview: {api_key[:10]}..." if api_key else "No API key")
+        
         if not openai_service.is_available():
             return jsonify({
                 'success': False,
                 'error': 'OpenAI service not available',
-                'api_key_set': bool(os.getenv('OPENAI_API_KEY')),
-                'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False
+                'api_key_set': api_key_set,
+                'api_key_valid': api_key_valid,
+                'openai_client_status': 'not initialized'
             })
         
         # Test with a simple question
@@ -143,21 +152,26 @@ def test_openai():
         test_context = "PD 1096 is the National Building Code of the Philippines"
         test_references = [{'code': 'PD 1096', 'title': 'National Building Code', 'category': 'Building Laws'}]
         
+        print(f"🤖 Testing OpenAI with question: {test_question}")
         response = openai_service.generate_response(test_question, test_context, test_references)
+        print(f"✅ OpenAI response: {response.get('source', 'unknown')}")
         
         return jsonify({
             'success': True,
             'response': response,
-            'api_key_set': bool(os.getenv('OPENAI_API_KEY')),
-            'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False
+            'api_key_set': api_key_set,
+            'api_key_valid': api_key_valid,
+            'openai_client_status': 'working'
         })
         
     except Exception as e:
+        print(f"❌ OpenAI test error: {e}")
         return jsonify({
             'success': False,
             'error': str(e),
             'api_key_set': bool(os.getenv('OPENAI_API_KEY')),
-            'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False
+            'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False,
+            'openai_client_status': 'error'
         })
 
 @app.route('/api/chat', methods=['POST'])
