@@ -9,12 +9,15 @@ load_dotenv()
 class OpenAIService:
     def __init__(self):
         self.api_key = os.getenv('OPENAI_API_KEY')
-        if self.api_key:
-            openai.api_key = self.api_key
-            self.client = openai.OpenAI(api_key=self.api_key)
+        if self.api_key and self.api_key != 'your_openai_api_key_here':
+            try:
+                self.client = openai.OpenAI(api_key=self.api_key)
+            except Exception as e:
+                print(f"Warning: Failed to initialize OpenAI client: {e}")
+                self.client = None
         else:
             self.client = None
-            print("Warning: OpenAI API key not found. Using fallback AI service.")
+            print("Warning: OpenAI API key not found or not set. Using fallback AI service.")
     
     def is_available(self) -> bool:
         """Check if OpenAI service is available"""
