@@ -66,11 +66,18 @@ def health():
         law_count = Law.query.count()
         ai_status = "initialized" if arki_ai is not None else "not initialized"
         
+        # Check OpenAI service status
+        from openai_service import openai_service
+        openai_status = "available" if openai_service.is_available() else "not available"
+        api_key_status = "set" if os.getenv('OPENAI_API_KEY') else "not set"
+        
         return jsonify({
             'status': 'healthy',
             'database': 'connected',
             'laws_count': law_count,
             'ai_service': ai_status,
+            'openai_service': openai_status,
+            'api_key_status': api_key_status,
             'timestamp': datetime.utcnow().isoformat()
         })
     except Exception as e:
@@ -116,6 +123,42 @@ def api_laws():
     except Exception as e:
         print(f"Error in /api/laws route: {e}")
         return jsonify([])
+
+@app.route('/api/test-openai', methods=['POST'])
+def test_openai():
+    """Test OpenAI integration directly"""
+    try:
+        from openai_service import openai_service
+        
+        if not openai_service.is_available():
+            return jsonify({
+                'success': False,
+                'error': 'OpenAI service not available',
+                'api_key_set': bool(os.getenv('OPENAI_API_KEY')),
+                'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False
+            })
+        
+        # Test with a simple question
+        test_question = "What is PD 1096?"
+        test_context = "PD 1096 is the National Building Code of the Philippines"
+        test_references = [{'code': 'PD 1096', 'title': 'National Building Code', 'category': 'Building Laws'}]
+        
+        response = openai_service.generate_response(test_question, test_context, test_references)
+        
+        return jsonify({
+            'success': True,
+            'response': response,
+            'api_key_set': bool(os.getenv('OPENAI_API_KEY')),
+            'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'api_key_set': bool(os.getenv('OPENAI_API_KEY')),
+            'api_key_valid': os.getenv('OPENAI_API_KEY', '').startswith('sk-') if os.getenv('OPENAI_API_KEY') else False
+        })
 
 @app.route('/api/chat', methods=['POST'])
 def api_chat():

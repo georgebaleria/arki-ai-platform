@@ -1,5 +1,6 @@
 import os
 import openai
+import json
 from typing import List, Dict, Any, Optional
 from dotenv import load_dotenv
 
@@ -9,15 +10,21 @@ load_dotenv()
 class OpenAIService:
     def __init__(self):
         self.api_key = os.getenv('OPENAI_API_KEY')
-        if self.api_key and self.api_key != 'your_openai_api_key_here':
+        self.client = None
+        
+        if self.api_key and self.api_key != 'your_openai_api_key_here' and self.api_key.startswith('sk-'):
             try:
-                self.client = openai.OpenAI(api_key=self.api_key)
+                # Initialize OpenAI client with proper configuration
+                self.client = openai.OpenAI(
+                    api_key=self.api_key,
+                    timeout=30.0
+                )
+                print("✅ OpenAI client initialized successfully")
             except Exception as e:
-                print(f"Warning: Failed to initialize OpenAI client: {e}")
+                print(f"❌ Failed to initialize OpenAI client: {e}")
                 self.client = None
         else:
-            self.client = None
-            print("Warning: OpenAI API key not found or not set. Using fallback AI service.")
+            print("⚠️ OpenAI API key not found or invalid. Using fallback AI service.")
     
     def is_available(self) -> bool:
         """Check if OpenAI service is available"""
@@ -66,6 +73,8 @@ Answer:
 """
             
             # Generate response using OpenAI
+            print(f"🤖 Sending request to OpenAI for question: {question[:50]}...")
+            
             response = self.client.chat.completions.create(
                 model="gpt-3.5-turbo",
                 messages=[
@@ -77,6 +86,7 @@ Answer:
             )
             
             ai_response = response.choices[0].message.content.strip()
+            print(f"✅ OpenAI response received: {len(ai_response)} characters")
             
             return {
                 'message': ai_response,
@@ -86,12 +96,14 @@ Answer:
             }
             
         except Exception as e:
-            print(f"OpenAI API Error: {e}")
+            print(f"❌ OpenAI API Error: {e}")
+            print(f"Error type: {type(e).__name__}")
             return {
-                'message': f"I apologize, but I encountered an error while processing your question. Please try again.",
+                'message': f"I apologize, but I encountered an error while processing your question. Please try again. Error: {str(e)[:100]}",
                 'law_references': law_references,
                 'confidence': 'low',
-                'error': str(e)
+                'error': str(e),
+                'source': 'error'
             }
     
     def generate_quiz_questions(self, topic: str = None, difficulty: str = 'medium', count: int = 10, laws_context: str = "") -> List[Dict[str, Any]]:

@@ -241,18 +241,25 @@ class ArkiAIService:
             relevant_laws = self._find_relevant_laws(keywords, question)
             
             # Try OpenAI first if available
+            print(f"🔍 Checking OpenAI availability: {openai_service.is_available()}")
+            print(f"🔍 Relevant laws found: {len(relevant_laws) if relevant_laws else 0}")
+            
             if openai_service.is_available() and relevant_laws:
+                print("🤖 Using OpenAI for response generation")
                 # Prepare context from relevant laws
                 context = self._prepare_context_for_openai(relevant_laws)
                 law_references = [law_info['law'] for law_info in relevant_laws]
                 
                 # Use OpenAI for enhanced response
                 response = openai_service.generate_response(question, context, law_references)
+                print(f"✅ OpenAI response received: {response.get('source', 'unknown')}")
             else:
+                print("🔄 Using fallback AI service")
                 # Fallback to local AI
                 response = self._generate_response(question, relevant_laws)
                 # Enhance response based on question type
                 response = self._enhance_response_for_type(response, question_type, question)
+                response['source'] = 'fallback'
             
             # Save conversation if session_id provided
             if session_id:
