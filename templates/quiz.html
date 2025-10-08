@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="padding: var(--space-20) 0;">
+    <div class="row">
+        <div class="col-12">
+            <h1 style="font-size: var(--font-size-5xl); font-weight: 700; color: var(--neutral-gray-800); margin-bottom: var(--space-4);">Quiz Generator</h1>
+            <p style="font-size: var(--font-size-xl); color: var(--neutral-gray-600); margin-bottom: var(--space-12); max-width: 800px;">Generate custom quizzes based on Philippine architecture laws</p>
+        </div>
+    </div>
+    
+    <!-- Quiz Configuration -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card" style="box-shadow: var(--shadow-lg); border: none;">
+                <div class="card-header" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); color: var(--neutral-white); border: none; padding: var(--space-6);">
+                    <h5 class="mb-0" style="font-weight: 600;">Quiz Settings</h5>
+                </div>
+                <div class="card-body" style="padding: var(--space-6);">
+                    <form id="quizForm">
+                        <div class="mb-3">
+                            <label for="quizTopic" class="form-label">Topic/Category</label>
+                            <select class="form-select" id="quizTopic">
+                                <option value="">All Topics</option>
+                                <option value="Building Laws">Building Laws</option>
+                                <option value="Construction Laws">Construction Laws</option>
+                                <option value="Climate Policies">Climate Policies</option>
+                                <option value="Cultural Heritage">Cultural Heritage</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="questionCount" class="form-label">Number of Questions</label>
+                            <select class="form-select" id="questionCount">
+                                <option value="5">5 Questions</option>
+                                <option value="10" selected>10 Questions</option>
+                                <option value="15">15 Questions</option>
+                                <option value="20">20 Questions</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="difficulty" class="form-label">Difficulty Level</label>
+                            <select class="form-select" id="difficulty">
+                                <option value="easy">Easy</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="hard">Hard</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="questionType" class="form-label">Question Type</label>
+                            <select class="form-select" id="questionType">
+                                <option value="mixed">Mixed Types</option>
+                                <option value="multiple_choice">Multiple Choice Only</option>
+                                <option value="true_false">True/False Only</option>
+                                <option value="fill_blank">Fill in the Blank</option>
+                            </select>
+                        </div>
+                        
+                        <button type="button" class="btn btn-primary w-100" onclick="generateQuiz()" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); border: none; padding: var(--space-4); font-weight: 500;">
+                            <i class="fas fa-magic"></i> Generate Quiz
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quiz Display Area -->
+        <div class="col-md-8">
+            <div class="card" id="quizCard" style="display: none; box-shadow: var(--shadow-lg); border: none;">
+                <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, var(--primary-purple), var(--primary-coral)); color: var(--neutral-white); border: none; padding: var(--space-6);">
+                    <h5 class="mb-0" id="quizTitle" style="font-weight: 600;">Generated Quiz</h5>
+                    <div>
+                        <span class="badge bg-primary" id="questionCounter" style="background: var(--neutral-white); color: var(--primary-purple); padding: var(--space-2) var(--space-3);">Question 1 of 10</span>
+                        <span class="badge bg-success ms-2" id="scoreDisplay" style="background: var(--success-green); padding: var(--space-2) var(--space-3);">Score: 0/0</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="quizContent">
+                        <!-- Quiz questions will be loaded here -->
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <button class="btn btn-outline-secondary" id="prevBtn" onclick="previousQuestion()" disabled>
+                            <i class="fas fa-arrow-left"></i> Previous
+                        </button>
+                        <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">
+                            Next <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quiz Results -->
+            <div class="card" id="resultsCard" style="display: none;">
+                <div class="card-body text-center">
+                    <i class="fas fa-trophy fa-3x text-warning mb-3"></i>
+                    <h4>Quiz Complete!</h4>
+                    <h2 class="text-primary" id="finalScore">0/0</h2>
+                    <p class="text-muted" id="scoreMessage">Great job!</p>
+                    
+                    <div class="mt-4">
+                        <button class="btn btn-primary me-2" onclick="generateNewQuiz()">
+                            <i class="fas fa-redo"></i> New Quiz
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="reviewAnswers()">
+                            <i class="fas fa-eye"></i> Review Answers
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Placeholder -->
+            <div class="card" id="placeholderCard" style="box-shadow: var(--shadow-lg); border: none;">
+                <div class="card-body text-center" style="padding: var(--space-20) var(--space-6);">
+                    <i class="fas fa-question-circle" style="font-size: var(--font-size-4xl); background: linear-gradient(135deg, var(--primary-teal), var(--primary-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: var(--space-4);"></i>
+                    <h5 style="color: var(--neutral-gray-800); font-weight: 600; margin-bottom: var(--space-3);">Ready to Generate a Quiz?</h5>
+                    <p style="color: var(--neutral-gray-600);">Configure your quiz settings on the left and click "Generate Quiz" to get started.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentQuiz = null;
+let currentQuestionIndex = 0;
+let userAnswers = [];
+let score = 0;
+
+async function generateQuiz() {
+    // Show loading state
+    const quizCard = document.getElementById('quizCard');
+    const placeholderCard = document.getElementById('placeholderCard');
+    const resultsCard = document.getElementById('resultsCard');
+    
+    quizCard.style.display = 'block';
+    placeholderCard.style.display = 'none';
+    resultsCard.style.display = 'none';
+    
+    // Get quiz settings
+    const topic = document.getElementById('quizTopic').value;
+    const difficulty = document.getElementById('difficulty').value;
+    const count = parseInt(document.getElementById('questionCount').value);
+    
+    try {
+        // Generate quiz using AI
+        const response = await fetch('/api/quiz/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                topic: topic,
+                difficulty: difficulty,
+                count: count
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success && data.questions.length > 0) {
+            currentQuiz = {
+                title: `Philippine Architecture Laws Quiz - ${topic || 'All Topics'}`,
+                questions: data.questions
+            };
+        } else {
+            // Fallback to sample quiz
+            currentQuiz = generateSampleQuiz();
+        }
+        
+        currentQuestionIndex = 0;
+        userAnswers = [];
+        score = 0;
+        
+        displayQuestion();
+        updateQuizUI();
+        
+    } catch (error) {
+        console.error('Error generating quiz:', error);
+        // Fallback to sample quiz
+        currentQuiz = generateSampleQuiz();
+        currentQuestionIndex = 0;
+        userAnswers = [];
+        score = 0;
+        
+        displayQuestion();
+        updateQuizUI();
+    }
+}
+
+function generateSampleQuiz() {
+    return {
+        title: "Philippine Architecture Laws Quiz",
+        questions: [
+            {
+                id: 1,
+                type: "multiple_choice",
+                question: "What is the code for the National Building Code of the Philippines?",
+                options: ["PD 1096", "BP 344", "PD 1185", "PD 856"],
+                correct: 0,
+                explanation: "PD 1096 is the Presidential Decree that established the National Building Code of the Philippines."
+            },
+            {
+                id: 2,
+                type: "true_false",
+                question: "The Accessibility Law (BP 344) ensures that buildings are accessible to persons with disabilities.",
+                correct: true,
+                explanation: "BP 344, also known as the Accessibility Law, mandates that buildings and facilities be accessible to persons with disabilities."
+            },
+            {
+                id: 3,
+                type: "multiple_choice",
+                question: "Which law governs fire safety in buildings?",
+                options: ["PD 1096", "PD 1185", "PD 856", "PD 957"],
+                correct: 1,
+                explanation: "PD 1185 is the Fire Code of the Philippines that governs fire safety requirements."
+            }
+        ]
+    };
+}
+
+function displayQuestion() {
+    if (!currentQuiz || currentQuestionIndex >= currentQuiz.questions.length) {
+        showResults();
+        return;
+    }
+    
+    const question = currentQuiz.questions[currentQuestionIndex];
+    const quizContent = document.getElementById('quizContent');
+    
+    let questionHtml = `
+        <div class="question-container">
+            <h6 class="mb-3">${question.question}</h6>
+    `;
+    
+    if (question.type === 'multiple_choice') {
+        question.options.forEach((option, index) => {
+            const isChecked = userAnswers[currentQuestionIndex] === index ? 'checked' : '';
+            questionHtml += `
+                <div class="form-check mb-3" style="padding: var(--space-3); border: 1px solid var(--neutral-gray-200); border-radius: var(--radius-md); transition: all 0.2s ease;">
+                    <input class="form-check-input" type="radio" name="answer" value="${index}" id="option${index}" ${isChecked} style="margin-top: 0.25rem;">
+                    <label class="form-check-label" for="option${index}" style="font-weight: 500; color: var(--neutral-gray-700); cursor: pointer;">
+                        ${option}
+                    </label>
+                </div>
+            `;
+        });
+    } else if (question.type === 'true_false') {
+        const trueChecked = userAnswers[currentQuestionIndex] === true ? 'checked' : '';
+        const falseChecked = userAnswers[currentQuestionIndex] === false ? 'checked' : '';
+        questionHtml += `
+            <div class="form-check mb-3" style="padding: var(--space-3); border: 1px solid var(--neutral-gray-200); border-radius: var(--radius-md); transition: all 0.2s ease;">
+                <input class="form-check-input" type="radio" name="answer" value="true" id="true" ${trueChecked} style="margin-top: 0.25rem;">
+                <label class="form-check-label" for="true" style="font-weight: 500; color: var(--neutral-gray-700); cursor: pointer;">True</label>
+            </div>
+            <div class="form-check mb-3" style="padding: var(--space-3); border: 1px solid var(--neutral-gray-200); border-radius: var(--radius-md); transition: all 0.2s ease;">
+                <input class="form-check-input" type="radio" name="answer" value="false" id="false" ${falseChecked} style="margin-top: 0.25rem;">
+                <label class="form-check-label" for="false" style="font-weight: 500; color: var(--neutral-gray-700); cursor: pointer;">False</label>
+            </div>
+        `;
+    } else if (question.type === 'fill_blank') {
+        const currentAnswer = userAnswers[currentQuestionIndex] || '';
+        questionHtml += `
+            <div class="mt-3">
+                <input type="text" class="form-control" id="fillAnswer" placeholder="Enter your answer..." value="${currentAnswer}" style="padding: var(--space-4); font-size: var(--font-size-base); border: 2px solid var(--neutral-gray-300); border-radius: var(--radius-md);">
+            </div>
+        `;
+    }
+    
+    // Add law reference if available
+    if (question.law_reference) {
+        questionHtml += `
+            <div class="mt-3" style="border-top: 1px solid var(--neutral-gray-200); padding-top: var(--space-3);">
+                <small style="color: var(--neutral-gray-600); font-weight: 500;">
+                    <i class="fas fa-book"></i> 
+                    Reference: ${question.law_reference}
+                </small>
+            </div>
+        `;
+    }
+    
+    questionHtml += `
+        </div>
+    `;
+    
+    quizContent.innerHTML = questionHtml;
+    updateQuizUI();
+}
+
+function updateQuizUI() {
+    const questionCounter = document.getElementById('questionCounter');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    
+    questionCounter.textContent = `Question ${currentQuestionIndex + 1} of ${currentQuiz.questions.length}`;
+    scoreDisplay.textContent = `Score: ${score}/${currentQuestionIndex}`;
+    
+    prevBtn.disabled = currentQuestionIndex === 0;
+    
+    if (currentQuestionIndex === currentQuiz.questions.length - 1) {
+        nextBtn.innerHTML = '<i class="fas fa-check"></i> Finish Quiz';
+    } else {
+        nextBtn.innerHTML = 'Next <i class="fas fa-arrow-right"></i>';
+    }
+}
+
+function nextQuestion() {
+    // Save current answer
+    const question = currentQuiz.questions[currentQuestionIndex];
+    let answer = null;
+    
+    if (question.type === 'fill_blank') {
+        const fillAnswer = document.getElementById('fillAnswer');
+        if (fillAnswer) {
+            answer = fillAnswer.value.trim();
+            userAnswers[currentQuestionIndex] = answer;
+            
+            // Check if answer is correct (case-insensitive)
+            if (answer.toLowerCase() === question.correct_answer.toLowerCase()) {
+                score++;
+            }
+        }
+    } else {
+        const selectedAnswer = document.querySelector('input[name="answer"]:checked');
+        if (selectedAnswer) {
+            answer = selectedAnswer.value;
+            if (answer === 'true') answer = true;
+            else if (answer === 'false') answer = false;
+            else answer = parseInt(answer);
+            
+            userAnswers[currentQuestionIndex] = answer;
+            
+            // Check if answer is correct
+            if (answer === question.correct) {
+                score++;
+            }
+        }
+    }
+    
+    currentQuestionIndex++;
+    displayQuestion();
+}
+
+function previousQuestion() {
+    if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        displayQuestion();
+    }
+}
+
+function showResults() {
+    const quizCard = document.getElementById('quizCard');
+    const resultsCard = document.getElementById('resultsCard');
+    const finalScore = document.getElementById('finalScore');
+    const scoreMessage = document.getElementById('scoreMessage');
+    
+    quizCard.style.display = 'none';
+    resultsCard.style.display = 'block';
+    
+    const percentage = Math.round((score / currentQuiz.questions.length) * 100);
+    finalScore.textContent = `${score}/${currentQuiz.questions.length} (${percentage}%)`;
+    
+    if (percentage >= 80) {
+        scoreMessage.textContent = 'Excellent! You have a strong understanding of Philippine architecture laws.';
+    } else if (percentage >= 60) {
+        scoreMessage.textContent = 'Good job! Consider reviewing some areas for improvement.';
+    } else {
+        scoreMessage.textContent = 'Keep studying! Review the laws and try again.';
+    }
+}
+
+function generateNewQuiz() {
+    const quizCard = document.getElementById('quizCard');
+    const resultsCard = document.getElementById('resultsCard');
+    const placeholderCard = document.getElementById('placeholderCard');
+    
+    quizCard.style.display = 'none';
+    resultsCard.style.display = 'none';
+    placeholderCard.style.display = 'block';
+}
+
+function reviewAnswers() {
+    // This will be implemented to show detailed review of answers
+    alert('Answer review feature will be implemented in the next development phase!');
+}
+</script>
+{% endblock %}

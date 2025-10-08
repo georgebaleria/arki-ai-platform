@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="padding: var(--space-20) 0;">
+    <div class="row">
+        <div class="col-12">
+            <h1 style="font-size: var(--font-size-5xl); font-weight: 700; color: var(--neutral-gray-800); margin-bottom: var(--space-4);">Philippine Architecture Laws Database</h1>
+            <p style="font-size: var(--font-size-xl); color: var(--neutral-gray-600); margin-bottom: var(--space-12); max-width: 800px;">Comprehensive collection of laws, codes, and regulations for architecture students</p>
+        </div>
+    </div>
+    
+    <!-- Search and Filter -->
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="input-group" style="box-shadow: var(--shadow-md); border-radius: var(--radius-lg); overflow: hidden;">
+                <span class="input-group-text" style="background: var(--primary-teal); color: var(--neutral-white); border: none; padding: var(--space-4);">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text" class="form-control" id="searchInput" placeholder="Search laws..." style="border: none; padding: var(--space-4); font-size: var(--font-size-base);">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <select class="form-select" id="categoryFilter" style="box-shadow: var(--shadow-md); border: none; padding: var(--space-4); font-size: var(--font-size-base);">
+                <option value="">All Categories</option>
+                <option value="Building Laws">Building Laws</option>
+                <option value="Construction Laws">Construction Laws</option>
+                <option value="Climate Policies">Climate Policies</option>
+                <option value="Cultural Heritage">Cultural Heritage</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- Laws Grid -->
+    <div class="row" id="lawsGrid">
+        {% for law in laws %}
+        <div class="col-md-6 col-lg-4 mb-4 law-item" data-category="{{ law.category }}">
+            <div class="card h-100 law-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="badge bg-primary" style="font-size: var(--font-size-sm); padding: var(--space-2) var(--space-3);">{{ law.code }}</span>
+                        <small style="color: var(--neutral-gray-500); font-size: var(--font-size-sm);">{{ law.category }}</small>
+                    </div>
+                    <h5 style="font-weight: 600; color: var(--neutral-gray-800); margin-bottom: var(--space-3); line-height: 1.4;">{{ law.title }}</h5>
+                    <p style="color: var(--neutral-gray-600); margin-bottom: var(--space-4); line-height: 1.5;">{{ law.description }}</p>
+                    <div class="mt-auto">
+                        <button class="btn btn-outline-primary btn-sm" onclick="viewLaw({{ law.id }})" style="margin-right: var(--space-2);">
+                            <i class="fas fa-eye"></i> View Details
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" onclick="askAboutLaw('{{ law.title }}')">
+                            <i class="fas fa-question"></i> Ask AI
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Empty State -->
+    <div id="emptyState" class="text-center py-5" style="display: none;">
+        <i class="fas fa-search" style="font-size: var(--font-size-4xl); color: var(--neutral-gray-400); margin-bottom: var(--space-4);"></i>
+        <h4 style="color: var(--neutral-gray-700); margin-bottom: var(--space-3);">No laws found</h4>
+        <p style="color: var(--neutral-gray-500);">Try adjusting your search criteria</p>
+    </div>
+</div>
+
+<!-- Law Details Modal -->
+<div class="modal fade" id="lawModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lawModalTitle">Law Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="lawModalBody">
+                <!-- Law content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="askAboutCurrentLaw()">Ask AI About This Law</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentLaw = null;
+
+// Search functionality
+document.getElementById('searchInput').addEventListener('input', filterLaws);
+document.getElementById('categoryFilter').addEventListener('change', filterLaws);
+
+function filterLaws() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const category = document.getElementById('categoryFilter').value;
+    const lawItems = document.querySelectorAll('.law-item');
+    let visibleCount = 0;
+    
+    lawItems.forEach(item => {
+        const title = item.querySelector('.card-title').textContent.toLowerCase();
+        const description = item.querySelector('.card-text').textContent.toLowerCase();
+        const lawCategory = item.dataset.category;
+        
+        const matchesSearch = title.includes(searchTerm) || description.includes(searchTerm);
+        const matchesCategory = !category || lawCategory === category;
+        
+        if (matchesSearch && matchesCategory) {
+            item.style.display = 'block';
+            visibleCount++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+    
+    // Show/hide empty state
+    const emptyState = document.getElementById('emptyState');
+    if (visibleCount === 0) {
+        emptyState.style.display = 'block';
+    } else {
+        emptyState.style.display = 'none';
+    }
+}
+
+function viewLaw(lawId) {
+    // For now, show a placeholder
+    currentLaw = lawId;
+    document.getElementById('lawModalTitle').textContent = 'Law Details';
+    document.getElementById('lawModalBody').innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+            <h5>Law content will be loaded here</h5>
+            <p class="text-muted">This will be populated when document processing is implemented</p>
+        </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('lawModal'));
+    modal.show();
+}
+
+function askAboutLaw(lawTitle) {
+    // Redirect to chat with pre-filled question
+    const question = `Tell me about ${lawTitle}`;
+    window.location.href = `/chat?question=${encodeURIComponent(question)}`;
+}
+
+function askAboutCurrentLaw() {
+    if (currentLaw) {
+        // This will be implemented when AI integration is added
+        alert('AI integration coming soon! This will allow you to ask questions about the specific law.');
+    }
+}
+</script>
+{% endblock %}

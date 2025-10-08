@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="padding: var(--space-12) 0;">
+    <div class="row">
+        <!-- Conversations Sidebar -->
+        <div class="col-md-3">
+            <div class="card" style="box-shadow: var(--shadow-lg); border: none;">
+                <div class="card-header" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); color: var(--neutral-white); border: none; padding: var(--space-6);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0" style="font-weight: 600;">Conversations</h6>
+                        <button class="btn btn-sm" onclick="startNewConversation()" style="background: var(--neutral-white); color: var(--primary-teal); border: none; padding: var(--space-2) var(--space-3);">
+                            <i class="fas fa-plus"></i> New
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush" id="conversationsList">
+                        {% for conversation in conversations %}
+                        <a href="#" class="list-group-item list-group-item-action" onclick="loadConversation({{ conversation.id }})" style="border: none; padding: var(--space-4); transition: all 0.2s ease;">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1" style="font-weight: 500; color: var(--neutral-gray-800);">{{ conversation.title or 'Untitled Chat' }}</h6>
+                                <small style="color: var(--neutral-gray-500);">{{ conversation.updated_at.strftime('%m/%d') }}</small>
+                            </div>
+                            <p class="mb-1" style="font-size: var(--font-size-sm); color: var(--neutral-gray-500);">Click to continue...</p>
+                        </a>
+                        {% endfor %}
+                        
+                        {% if not conversations %}
+                        <div class="p-3 text-center" style="padding: var(--space-8) var(--space-4);">
+                            <i class="fas fa-comments" style="font-size: var(--font-size-3xl); color: var(--neutral-gray-400); margin-bottom: var(--space-4);"></i>
+                            <p style="color: var(--neutral-gray-600); margin-bottom: var(--space-2);">No conversations yet</p>
+                            <small style="color: var(--neutral-gray-500);">Start a new chat to begin!</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Chat Area -->
+        <div class="col-md-9">
+            <div class="card" style="box-shadow: var(--shadow-lg); border: none;">
+                <div class="card-header" style="background: linear-gradient(135deg, var(--primary-purple), var(--primary-coral)); color: var(--neutral-white); border: none; padding: var(--space-6);">
+                    <h5 class="mb-0" id="chatTitle" style="font-weight: 600;">Arki AI Assistant</h5>
+                    <small style="opacity: 0.9;">Ask questions about Philippine architecture laws</small>
+                </div>
+                <div class="card-body p-0">
+                    <!-- Chat Messages -->
+                    <div class="chat-container" id="chatContainer">
+                        <div class="text-center py-4" id="welcomeMessage">
+                            <i class="fas fa-robot" style="font-size: var(--font-size-4xl); background: linear-gradient(135deg, var(--primary-teal), var(--primary-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: var(--space-4);"></i>
+                            <h5 style="color: var(--neutral-gray-800); font-weight: 600; margin-bottom: var(--space-3);">Welcome to Arki AI!</h5>
+                            <p style="color: var(--neutral-gray-600); margin-bottom: var(--space-6);">I can help you with questions about Philippine architecture laws, building codes, and construction regulations.</p>
+                            <div class="row g-2 mt-3">
+                                <div class="col-6">
+                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('What is the National Building Code?')">
+                                        What is the National Building Code?
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('Tell me about fire safety requirements')">
+                                        Fire safety requirements
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('What are accessibility requirements?')">
+                                        Accessibility requirements
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('Explain construction laws')">
+                                        Construction laws
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Input Area -->
+                    <div style="padding: var(--space-6); border-top: 1px solid var(--neutral-gray-200); background: var(--neutral-gray-50);">
+                        <div class="input-group" style="box-shadow: var(--shadow-md); border-radius: var(--radius-lg); overflow: hidden;">
+                            <input type="text" class="form-control" id="messageInput" placeholder="Ask about Philippine architecture laws..." onkeypress="handleKeyPress(event)" style="border: none; padding: var(--space-4); font-size: var(--font-size-base);">
+                            <button class="btn btn-primary" onclick="sendMessage()" id="sendButton" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); border: none; padding: var(--space-4) var(--space-6);">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                        <small style="color: var(--neutral-gray-500); margin-top: var(--space-3); display: block; font-size: var(--font-size-sm);">
+                            <i class="fas fa-info-circle"></i> 
+                            AI responses will include references to specific laws and sections
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentConversationId = null;
+
+// Handle Enter key press
+function handleKeyPress(event) {
+    if (event.key === 'Enter') {
+        sendMessage();
+    }
+}
+
+// Send message function
+async function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    // Clear input
+    input.value = '';
+    
+    // Hide welcome message
+    const welcomeMessage = document.getElementById('welcomeMessage');
+    if (welcomeMessage) {
+        welcomeMessage.style.display = 'none';
+    }
+    
+    // Add user message to chat
+    addMessageToChat('user', message);
+    
+    // Show loading
+    const loadingId = addMessageToChat('assistant', 'Thinking...', true);
+    
+    try {
+        // Send to API
+        const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message: message })
+        });
+        
+        const data = await response.json();
+        
+        // Remove loading message
+        removeMessage(loadingId);
+        
+        // Add AI response
+        addMessageToChat('assistant', data.message, false, data.law_references);
+        
+    } catch (error) {
+        // Remove loading message
+        removeMessage(loadingId);
+        
+        // Add error message
+        addMessageToChat('assistant', 'Sorry, I encountered an error. Please try again.', false);
+    }
+}
+
+// Add message to chat
+function addMessageToChat(role, content, isLoading = false, lawReferences = []) {
+    const chatContainer = document.getElementById('chatContainer');
+    const messageId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${role}-message`;
+    messageDiv.id = messageId;
+    
+    let referencesHtml = '';
+    if (lawReferences && lawReferences.length > 0) {
+        referencesHtml = `
+            <div class="mt-3" style="border-top: 1px solid var(--neutral-gray-200); padding-top: var(--space-3);">
+                <small style="color: var(--neutral-gray-600); font-weight: 500;">📚 Law References:</small>
+                <div class="mt-2">
+                    ${lawReferences.map(ref => `
+                        <span class="badge bg-primary me-2 mb-2" style="background: linear-gradient(135deg, var(--primary-teal), var(--primary-blue)); padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm);">
+                            ${ref.code} - ${ref.title}
+                        </span>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    messageDiv.innerHTML = `
+        <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+                ${content}
+                ${referencesHtml}
+            </div>
+            ${isLoading ? '<div class="spinner-border spinner-border-sm ms-2" role="status"></div>' : ''}
+        </div>
+    `;
+    
+    chatContainer.appendChild(messageDiv);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+    
+    return messageId;
+}
+
+// Remove message
+function removeMessage(messageId) {
+    const message = document.getElementById(messageId);
+    if (message) {
+        message.remove();
+    }
+}
+
+// Ask sample question
+function askSampleQuestion(question) {
+    document.getElementById('messageInput').value = question;
+    sendMessage();
+}
+
+// Start new conversation
+function startNewConversation() {
+    currentConversationId = null;
+    document.getElementById('chatTitle').textContent = 'Arki AI Assistant';
+    document.getElementById('chatContainer').innerHTML = `
+        <div class="text-center py-4" id="welcomeMessage">
+            <i class="fas fa-robot fa-3x text-primary mb-3"></i>
+            <h5>Welcome to Arki AI!</h5>
+            <p class="text-muted">I can help you with questions about Philippine architecture laws, building codes, and construction regulations.</p>
+            <div class="row g-2 mt-3">
+                <div class="col-6">
+                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('What is the National Building Code?')">
+                        What is the National Building Code?
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('Tell me about fire safety requirements')">
+                        Fire safety requirements
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('What are accessibility requirements?')">
+                        Accessibility requirements
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button class="btn btn-outline-primary btn-sm w-100" onclick="askSampleQuestion('Explain construction laws')">
+                        Construction laws
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Load conversation (placeholder)
+function loadConversation(conversationId) {
+    currentConversationId = conversationId;
+    // This will be implemented when conversation persistence is added
+    alert('Conversation loading will be implemented in the next steps!');
+}
+
+// Check for URL parameters (for pre-filled questions)
+window.addEventListener('load', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const question = urlParams.get('question');
+    if (question) {
+        document.getElementById('messageInput').value = question;
+        sendMessage();
+    }
+});
+</script>
+{% endblock %}
