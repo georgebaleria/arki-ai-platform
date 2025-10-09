@@ -32,28 +32,40 @@ class DeepSeekService:
         if self.api_key and self.api_key.startswith('sk-'):
             try:
                 # Initialize DeepSeek client with OpenAI-compatible interface
-                import httpx
-                
-                # Create a custom httpx client with connection pooling and optimizations
-                http_client = httpx.Client(
-                    timeout=30.0,
-                    limits=httpx.Limits(
-                        max_keepalive_connections=20,
-                        max_connections=100,
-                        keepalive_expiry=30.0
-                    ),
-                    # Enable HTTP/2 for better performance
-                    http2=True
-                )
-                
-                self.client = openai.OpenAI(  # Using OpenAI client for DeepSeek API compatibility
-                    api_key=self.api_key,
-                    base_url="https://api.deepseek.com",
-                    http_client=http_client
-                )
-                print("DeepSeek client initialized successfully with connection pooling")
+                # Try with httpx first, fallback to basic client if httpx fails
+                try:
+                    import httpx
+                    
+                    # Create a custom httpx client with connection pooling and optimizations
+                    http_client = httpx.Client(
+                        timeout=30.0,
+                        limits=httpx.Limits(
+                            max_keepalive_connections=20,
+                            max_connections=100,
+                            keepalive_expiry=30.0
+                        ),
+                        # Enable HTTP/2 for better performance
+                        http2=True
+                    )
+                    
+                    self.client = openai.OpenAI(  # Using OpenAI client for DeepSeek API compatibility
+                        api_key=self.api_key,
+                        base_url="https://api.deepseek.com",
+                        http_client=http_client
+                    )
+                    print("DeepSeek client initialized successfully with connection pooling")
+                except Exception as httpx_error:
+                    print(f"httpx client failed, using basic client: {httpx_error}")
+                    # Fallback to basic client without httpx
+                    self.client = openai.OpenAI(
+                        api_key=self.api_key,
+                        base_url="https://api.deepseek.com"
+                    )
+                    print("DeepSeek client initialized successfully with basic client")
+                    
             except Exception as e:
                 print(f"Failed to initialize DeepSeek client: {e}")
+                print(f"Error type: {type(e).__name__}")
                 self.client = None
         else:
             print("DeepSeek API key not found or invalid. Using fallback AI service.")

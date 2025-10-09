@@ -4,7 +4,7 @@ import re
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 import uuid
-from deepseek_service import deepseek_service
+from pure_deepseek_service import pure_deepseek_service
 
 class ArkiAIService:
     def __init__(self, db=None, Law=None, Section=None, Conversation=None, Message=None):
@@ -241,17 +241,17 @@ class ArkiAIService:
             relevant_laws = self._find_relevant_laws(keywords, question)
             
             # Try DeepSeek first if available
-            print(f"Checking DeepSeek availability: {deepseek_service.is_available()}")
+            print(f"Checking DeepSeek availability: {pure_deepseek_service.is_available()}")
             print(f"Relevant laws found: {len(relevant_laws) if relevant_laws else 0}")
             
-            if deepseek_service.is_available() and relevant_laws:
+            if pure_deepseek_service.is_available() and relevant_laws:
                 print("Using DeepSeek for response generation")
                 # Prepare context from relevant laws
                 context = self._prepare_context_for_deepseek(relevant_laws)
                 law_references = [law_info['law'] for law_info in relevant_laws]
                 
                 # Use DeepSeek for enhanced response
-                response = deepseek_service.generate_response(question, context, law_references)
+                response = pure_deepseek_service.generate_response(question, context, law_references)
                 print(f"DeepSeek response received: {response.get('source', 'unknown')}")
             else:
                 print("Using fallback AI service")
@@ -338,8 +338,8 @@ class ArkiAIService:
                 laws_context += f"{law['code']}: {law['title']} - {law['description']}\n"
             
             # Try DeepSeek first if available
-            if deepseek_service.is_available():
-                deepseek_questions = deepseek_service.generate_quiz_questions(topic, difficulty, count, laws_context)
+            if pure_deepseek_service.is_available():
+                deepseek_questions = pure_deepseek_service.generate_quiz_questions(topic, difficulty, count, laws_context)
                 if deepseek_questions:
                     return deepseek_questions
             
