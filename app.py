@@ -84,8 +84,8 @@ def health():
         ai_status = "initialized" if arki_ai is not None else "not initialized"
         
         # Check DeepSeek service status
-        from deepseek_service import deepseek_service
-        deepseek_status = "available" if deepseek_service.is_available() else "not available"
+        from pure_deepseek_service import pure_deepseek_service
+        deepseek_status = "available" if pure_deepseek_service.is_available() else "not available"
         api_key_status = "set" if os.getenv('DEEPSEEK_API_KEY') else "not set"
         
         return jsonify({
@@ -145,7 +145,7 @@ def api_laws():
 def test_deepseek():
     """Test DeepSeek integration directly"""
     try:
-        from deepseek_service import deepseek_service
+        from pure_deepseek_service import pure_deepseek_service
         
         # Get API key info
         api_key = os.getenv('DEEPSEEK_API_KEY')
@@ -155,7 +155,7 @@ def test_deepseek():
         print(f"API Key Status - Set: {api_key_set}, Valid: {api_key_valid}")
         print(f"API Key Preview: {api_key[:10]}..." if api_key else "No API key")
         
-        if not deepseek_service.is_available():
+        if not pure_deepseek_service.is_available():
             return jsonify({
                 'success': False,
                 'error': 'DeepSeek service not available',
@@ -170,7 +170,7 @@ def test_deepseek():
         test_references = [{'code': 'PD 1096', 'title': 'National Building Code', 'category': 'Building Laws'}]
         
         print(f"Testing DeepSeek with question: {test_question}")
-        response = deepseek_service.generate_response(test_question, test_context, test_references)
+        response = pure_deepseek_service.generate_response(test_question, test_context, test_references)
         print(f"DeepSeek response: {response.get('source', 'unknown')}")
         
         return jsonify({
@@ -205,19 +205,26 @@ def api_debug():
             'deepseek_api_key_valid': bool(os.getenv('DEEPSEEK_API_KEY', '').startswith('sk-')),
             'deepseek_service_available': False,
             'arki_ai_initialized': bool(arki_ai is not None),
-            'laws_count': 0
+            'laws_count': 0,
+            'laws_list': []
         }
         
         # Check DeepSeek service
         if hasattr(arki_ai, 'deepseek_service') and arki_ai.deepseek_service:
             debug_info['deepseek_service_available'] = arki_ai.deepseek_service.is_available()
+        else:
+            # Check pure DeepSeek service directly
+            from pure_deepseek_service import pure_deepseek_service
+            debug_info['deepseek_service_available'] = pure_deepseek_service.is_available()
         
-        # Check laws count
+        # Check laws count and list
         try:
             with app.app_context():
-                debug_info['laws_count'] = Law.query.count()
-        except:
-            pass
+                laws = Law.query.all()
+                debug_info['laws_count'] = len(laws)
+                debug_info['laws_list'] = [{'code': law.code, 'title': law.title} for law in laws[:10]]  # First 10 laws
+        except Exception as db_error:
+            debug_info['db_error'] = str(db_error)
         
         return jsonify(debug_info)
     except Exception as e:
@@ -240,8 +247,9 @@ def api_performance():
         if hasattr(arki_ai, 'deepseek_service') and arki_ai.deepseek_service:
             api_available = arki_ai.deepseek_service.is_available()
         else:
-            # Check if we have a working AI service
-            api_available = arki_ai is not None
+            # Check pure DeepSeek service directly
+            from pure_deepseek_service import pure_deepseek_service
+            api_available = pure_deepseek_service.is_available()
         
         # Check database availability
         database_available = False
