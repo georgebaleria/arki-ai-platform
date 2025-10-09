@@ -20,7 +20,7 @@ class DeepSeekService:
         
         if self.api_key and self.api_key != 'your_deepseek_api_key_here' and self.api_key.startswith('sk-'):
             try:
-                # Initialize OpenAI client with DeepSeek API endpoint
+                # Initialize DeepSeek client with OpenAI-compatible interface
                 import httpx
                 
                 # Create a custom httpx client with connection pooling and optimizations
@@ -35,7 +35,7 @@ class DeepSeekService:
                     http2=True
                 )
                 
-                self.client = openai.OpenAI(
+                self.client = openai.OpenAI(  # Using OpenAI client for DeepSeek API compatibility
                     api_key=self.api_key,
                     base_url="https://api.deepseek.com",
                     http_client=http_client

@@ -1,7 +1,7 @@
 # Copy this to .env file and fill in your actual values
 
-# OpenAI API Configuration
-OPENAI_API_KEY=your_openai_api_key_here
+# DeepSeek API Configuration
+DEEPSEEK_API_KEY=your_deepseek_api_key_here
 
 # Flask Configuration
 FLASK_ENV=production
