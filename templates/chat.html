@@ -168,7 +168,7 @@ function addMessageToChat(role, content, isLoading = false, lawReferences = []) 
     messageDiv.className = `message ${role}-message`;
     messageDiv.id = messageId;
     
-    // Function to convert markdown to HTML
+    // Function to convert markdown to HTML and handle follow-up questions
     function markdownToHtml(text) {
         // Convert **text** to <strong>text</strong>
         text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
@@ -208,6 +208,29 @@ function addMessageToChat(role, content, isLoading = false, lawReferences = []) 
             html += '</ul>';
         }
         
+        // Check for follow-up question pattern and add interactive button
+        if (html.includes('Would you like me to') && html.includes('?')) {
+            const followUpMatch = html.match(/(<p>.*?Would you like me to.*?\?.*?<\/p>)/s);
+            if (followUpMatch) {
+                const followUpText = followUpMatch[1];
+                const questionId = 'followup_' + Date.now();
+                
+                // Create follow-up question card with yes button
+                const followUpCard = `
+                    <div class="follow-up-card" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0;">
+                        ${followUpText}
+                        <button onclick="handleFollowUp('${questionId}', '${followUpText.replace(/"/g, '&quot;')}')" 
+                                style="background: linear-gradient(135deg, #14b8a6, #3b82f6); color: white; border: none; padding: 8px 16px; border-radius: 6px; margin-top: 12px; cursor: pointer; font-weight: 500;">
+                            Yes, please explain
+                        </button>
+                    </div>
+                `;
+                
+                // Replace the follow-up question with the interactive card
+                html = html.replace(followUpMatch[1], followUpCard);
+            }
+        }
+        
         return html;
     }
     
@@ -241,6 +264,17 @@ function removeMessage(messageId) {
     const message = document.getElementById(messageId);
     if (message) {
         message.remove();
+    }
+}
+
+// Handle follow-up question
+function handleFollowUp(questionId, followUpText) {
+    // Extract the actual question from the follow-up text
+    const questionMatch = followUpText.match(/Would you like me to (.+?)\?/);
+    if (questionMatch) {
+        const question = questionMatch[1].trim();
+        document.getElementById('messageInput').value = question;
+        sendMessage();
     }
 }
 

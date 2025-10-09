@@ -79,33 +79,35 @@ class DatabaseMonitor:
     def _trigger_update(self):
         """Trigger cache update and page refresh"""
         try:
-            # Use the existing db instance from app context
-            from app import db, Law
-            
-            # Get current laws from database
-            laws = Law.query.all()
-            laws_data = []
-            
-            for law in laws:
-                laws_data.append({
-                    'id': law.id,
-                    'title': law.title,
-                    'code': law.code,
-                    'category': law.category,
-                    'description': law.description,
-                    'content': law.content[:500] + "..." if law.content and len(law.content) > 500 else law.content
-                })
-            
-            # Check if data has changed
-            current_hash = self._generate_hash(laws_data)
-            
-            if current_hash != self.last_hash:
-                logger.info("Database changes detected, updating cache...")
-                self._save_cache(laws_data)
-                self.last_hash = current_hash
+            # Use app context to access database
+            with self.app.app_context():
+                # Import models within app context to avoid circular imports
+                from app import Law
                 
-                # Trigger page updates
-                self._notify_pages_updated()
+                # Get current laws from database
+                laws = Law.query.all()
+                laws_data = []
+                
+                for law in laws:
+                    laws_data.append({
+                        'id': law.id,
+                        'title': law.title,
+                        'code': law.code,
+                        'category': law.category,
+                        'description': law.description,
+                        'content': law.content[:500] + "..." if law.content and len(law.content) > 500 else law.content
+                    })
+                
+                # Check if data has changed
+                current_hash = self._generate_hash(laws_data)
+                
+                if current_hash != self.last_hash:
+                    logger.info("Database changes detected, updating cache...")
+                    self._save_cache(laws_data)
+                    self.last_hash = current_hash
+                    
+                    # Trigger page updates
+                    self._notify_pages_updated()
                     
         except Exception as e:
             logger.error(f"Error in trigger update: {e}")
@@ -128,29 +130,31 @@ class DatabaseMonitor:
         """Force a manual update of the cache"""
         logger.info("Force updating cache...")
         try:
-            from app import db, Law
-            
-            # Get current laws from database
-            laws = Law.query.all()
-            laws_data = []
-            
-            for law in laws:
-                laws_data.append({
-                    'id': law.id,
-                    'title': law.title,
-                    'code': law.code,
-                    'category': law.category,
-                    'description': law.description,
-                    'content': law.content[:500] + "..." if law.content and len(law.content) > 500 else law.content
-                })
-            
-            # Force update cache
-            self._save_cache(laws_data)
-            self.last_hash = self._generate_hash(laws_data)
-            
-            # Trigger page updates
-            self._notify_pages_updated()
-            
+            with self.app.app_context():
+                # Import models within app context to avoid circular imports
+                from app import Law
+                
+                # Get current laws from database
+                laws = Law.query.all()
+                laws_data = []
+                
+                for law in laws:
+                    laws_data.append({
+                        'id': law.id,
+                        'title': law.title,
+                        'code': law.code,
+                        'category': law.category,
+                        'description': law.description,
+                        'content': law.content[:500] + "..." if law.content and len(law.content) > 500 else law.content
+                    })
+                
+                # Force update cache
+                self._save_cache(laws_data)
+                self.last_hash = self._generate_hash(laws_data)
+                
+                # Trigger page updates
+                self._notify_pages_updated()
+                
         except Exception as e:
             logger.error(f"Error in force update: {e}")
     

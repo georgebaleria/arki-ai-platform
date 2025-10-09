@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, jsonify, session
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
 import os
+import time
 import uuid
 import json
 import logging
@@ -187,6 +188,81 @@ def test_deepseek():
             'deepseek_client_status': 'error'
         })
 
+@app.route('/performance')
+def performance_dashboard():
+    """Performance monitoring dashboard"""
+    return render_template('performance.html')
+
+@app.route('/api/performance')
+def api_performance():
+    """API endpoint for performance metrics"""
+    try:
+        # Get cache statistics
+        cache_stats = {}
+        try:
+            from response_cache import response_cache
+            cache_stats = response_cache.get_stats()
+        except ImportError:
+            cache_stats = {'total_entries': 0, 'valid_entries': 0, 'expired_entries': 0}
+        
+        # Check API availability
+        api_available = False
+        if hasattr(arki_ai, 'deepseek_service') and arki_ai.deepseek_service:
+            api_available = arki_ai.deepseek_service.is_available()
+        else:
+            # Check if we have a working AI service
+            api_available = arki_ai is not None
+        
+        # Check database availability
+        database_available = False
+        try:
+            with app.app_context():
+                Law.query.count()
+                database_available = True
+        except:
+            database_available = False
+        
+        # Mock recent activity (in a real app, you'd store this in a database)
+        recent_activity = [
+            {
+                'timestamp': '2024-01-20T10:30:00Z',
+                'question': 'What are the requirements for building permits?',
+                'response_time': 2.5,
+                'source': 'deepseek',
+                'status': 'success'
+            },
+            {
+                'timestamp': '2024-01-20T10:25:00Z',
+                'question': 'Explain PD 1096 building code',
+                'response_time': 3.1,
+                'source': 'deepseek_cached',
+                'status': 'success'
+            }
+        ]
+        
+        # Calculate cache hit rate
+        cache_hit_rate = 0
+        if cache_stats.get('total_entries', 0) > 0:
+            cache_hit_rate = (cache_stats.get('valid_entries', 0) / cache_stats.get('total_entries', 1)) * 100
+        
+        return jsonify({
+            'avg_response_time': 2.8,  # Mock data
+            'cache_hit_rate': cache_hit_rate,
+            'api_available': api_available,
+            'database_available': database_available,
+            'cache_available': True,
+            'total_requests': cache_stats.get('total_entries', 0),
+            'cache_stats': cache_stats,
+            'response_times': [2.1, 2.8, 3.2, 2.5, 2.9],  # Mock data
+            'cache_hits': cache_stats.get('valid_entries', 0),
+            'cache_misses': cache_stats.get('expired_entries', 0),
+            'recent_activity': recent_activity
+        })
+        
+    except Exception as e:
+        logger.error(f"Error in performance API: {e}")
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/chat', methods=['POST'])
 def api_chat():
     data = request.json
@@ -196,22 +272,55 @@ def api_chat():
     if 'session_id' not in session:
         session['session_id'] = str(uuid.uuid4())
     
+    # Performance monitoring
+    start_time = time.time()
+    response_source = 'unknown'
+    
     # Process question with AI
     try:
         if arki_ai is None:
             return jsonify({
                 'message': "AI service is not initialized. Please try again in a moment.",
                 'law_references': [],
-                'confidence': 'low'
+                'confidence': 'low',
+                'performance': {
+                    'response_time': time.time() - start_time,
+                    'source': 'error',
+                    'timestamp': time.time()
+                }
             })
+        
         response = arki_ai.process_question(user_message, session['session_id'])
+        response_source = response.get('source', 'unknown')
+        
+        # Calculate response time
+        response_time = time.time() - start_time
+        
+        # Add performance metrics to response
+        response['performance'] = {
+            'response_time': response_time,
+            'source': response_source,
+            'timestamp': time.time()
+        }
+        
+        # Log performance metrics
+        logger.info(f"Chat API - Response time: {response_time:.2f}s, Source: {response_source}")
+        
         return jsonify(response)
+        
     except Exception as e:
-        print(f"Error in /api/chat: {e}")
+        response_time = time.time() - start_time
+        logger.error(f"Error in /api/chat after {response_time:.2f}s: {e}")
+        
         return jsonify({
             'message': f"I apologize, but I encountered an error while processing your question. Please try again.",
             'law_references': [],
-            'confidence': 'low'
+            'confidence': 'low',
+            'performance': {
+                'response_time': response_time,
+                'source': 'error',
+                'timestamp': time.time()
+            }
         })
 
 @app.route('/api/quiz/generate', methods=['POST'])

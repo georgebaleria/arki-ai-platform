@@ -45,10 +45,17 @@ DEEPSEEK_API_KEY.env
 
 # IDE
 .vscode/
+.vscode/extensions/
 .idea/
 *.swp
 *.swo
 *~
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # OS
 .DS_Store

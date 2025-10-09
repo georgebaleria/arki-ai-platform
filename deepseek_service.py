@@ -1,8 +1,10 @@
 import os
+import time
 import openai
 import json
 from typing import List, Dict, Any, Optional
 from dotenv import load_dotenv
+from response_cache import response_cache
 
 # Load environment variables
 # Try local config first, then fall back to template config
@@ -20,14 +22,25 @@ class DeepSeekService:
             try:
                 # Initialize OpenAI client with DeepSeek API endpoint
                 import httpx
-                # Create a custom httpx client without proxies
-                http_client = httpx.Client(timeout=30.0)
+                
+                # Create a custom httpx client with connection pooling and optimizations
+                http_client = httpx.Client(
+                    timeout=30.0,
+                    limits=httpx.Limits(
+                        max_keepalive_connections=20,
+                        max_connections=100,
+                        keepalive_expiry=30.0
+                    ),
+                    # Enable HTTP/2 for better performance
+                    http2=True
+                )
+                
                 self.client = openai.OpenAI(
                     api_key=self.api_key,
                     base_url="https://api.deepseek.com",
                     http_client=http_client
                 )
-                print("DeepSeek client initialized successfully")
+                print("DeepSeek client initialized successfully with connection pooling")
             except Exception as e:
                 print(f"Failed to initialize DeepSeek client: {e}")
                 self.client = None
@@ -39,7 +52,7 @@ class DeepSeekService:
         return self.client is not None and self.api_key is not None
     
     def generate_response(self, question: str, context: str, law_references: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """Generate AI response using DeepSeek API"""
+        """Generate AI response using DeepSeek API with caching"""
         if not self.is_available():
             return {
                 'message': 'DeepSeek service is not available. Please check your API key.',
@@ -47,19 +60,32 @@ class DeepSeekService:
                 'confidence': 'low'
             }
         
-        try:
-            # Prepare the context with law references
-            context_with_laws = f"""
+        # Check cache first
+        cached_response = response_cache.get(question, context)
+        if cached_response:
+            cached_response['source'] = 'deepseek_cached'
+            return cached_response
+        
+        # Retry logic with exponential backoff
+        max_retries = 3
+        base_delay = 1  # Start with 1 second delay
+        
+        for attempt in range(max_retries):
+            try:
+                print(f"DeepSeek API attempt {attempt + 1}/{max_retries}")
+                
+                # Prepare the context with law references
+                context_with_laws = f"""
 Context about Philippine Architecture Laws:
 {context}
 
 Relevant Law References:
 """
-            for ref in law_references:
-                context_with_laws += f"- {ref['code']}: {ref['title']} (Category: {ref['category']})\n"
-            
-            # Create the prompt
-            prompt = f"""
+                for ref in law_references:
+                    context_with_laws += f"- {ref['code']}: {ref['title']} (Category: {ref['category']})\n"
+                
+                # Create the prompt
+                prompt = f"""
 You are Arki AI, an expert assistant for Philippine Architecture Laws. You help architecture students understand and study Philippine building codes, construction laws, and cultural heritage regulations.
 
 Context:
@@ -114,40 +140,57 @@ CRITICAL INSTRUCTIONS - Follow this EXACT format for ALL responses:
 
 Answer:
 """
-            
-            # Generate response using DeepSeek
-            print(f"Sending request to DeepSeek for question: {question[:50]}...")
-            
-            response = self.client.chat.completions.create(
-                model="deepseek-chat",
-                messages=[
-                    {"role": "system", "content": "You are Arki AI, an expert assistant for Philippine Architecture Laws. You provide clean, document-like responses with: 1) Main information paragraphs, 2) SUMMARY section (all caps, use only once) with bullet points, 3) Sources in MLA format, 4) Follow-up question. Use clear formatting with bold headings and bullet points. Focus on real Philippine laws only - never fabricate citations."},
-                    {"role": "user", "content": prompt}
-                ],
-                max_tokens=1500,
-                temperature=0.3
-            )
-            
-            ai_response = response.choices[0].message.content.strip()
-            print(f"DeepSeek response received: {len(ai_response)} characters")
-            
-            return {
-                'message': ai_response,
-                'law_references': law_references,
-                'confidence': 'high',
-                'source': 'deepseek'
-            }
-            
-        except Exception as e:
-            print(f"DeepSeek API Error: {e}")
-            print(f"Error type: {type(e).__name__}")
-            return {
-                'message': f"I apologize, but I encountered an error while processing your question. Please try again. Error: {str(e)[:100]}",
-                'law_references': law_references,
-                'confidence': 'low',
-                'error': str(e),
-                'source': 'error'
-            }
+                
+                # Generate response using DeepSeek with optimized settings
+                print(f"Sending request to DeepSeek for question: {question[:50]}...")
+                start_time = time.time()
+                
+                response = self.client.chat.completions.create(
+                    model="deepseek-chat",
+                    messages=[
+                        {"role": "system", "content": "You are Arki AI, an expert assistant for Philippine Architecture Laws. You provide clean, document-like responses with: 1) Main information paragraphs, 2) SUMMARY section (all caps, use only once) with bullet points, 3) Sources in MLA format, 4) Follow-up question. Use clear formatting with bold headings and bullet points. Focus on real Philippine laws only - never fabricate citations."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=800,  # Reduced for faster response
+                    temperature=0.3,
+                    timeout=30  # 30 second timeout
+                )
+                
+                end_time = time.time()
+                print(f"DeepSeek API call completed in {end_time - start_time:.2f} seconds")
+                
+                ai_response = response.choices[0].message.content.strip()
+                print(f"DeepSeek response received: {len(ai_response)} characters")
+                
+                response_data = {
+                    'message': ai_response,
+                    'law_references': law_references,
+                    'confidence': 'high',
+                    'source': 'deepseek'
+                }
+                
+                # Cache the response
+                response_cache.set(question, response_data, context)
+                
+                return response_data
+                
+            except Exception as e:
+                print(f"DeepSeek API Error (attempt {attempt + 1}): {e}")
+                print(f"Error type: {type(e).__name__}")
+                
+                # If this is the last attempt, return error
+                if attempt == max_retries - 1:
+                    return {
+                        'message': f'DeepSeek API Error after {max_retries} attempts: {str(e)}',
+                        'law_references': law_references,
+                        'confidence': 'low',
+                        'source': 'deepseek_error'
+                    }
+                
+                # Wait before retry with exponential backoff
+                delay = base_delay * (2 ** attempt)
+                print(f"Waiting {delay} seconds before retry...")
+                time.sleep(delay)
     
     def generate_quiz_questions(self, topic: str = None, difficulty: str = 'medium', count: int = 10, laws_context: str = "") -> List[Dict[str, Any]]:
         """Generate quiz questions using DeepSeek"""

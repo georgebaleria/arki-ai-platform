@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Dashboard - Arki AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 20px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #14b8a6, #3b82f6);
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-online { background-color: #10b981; }
+        .status-offline { background-color: #ef4444; }
+        .status-warning { background-color: #f59e0b; }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+        
+        .refresh-btn {
+            background: linear-gradient(135deg, #14b8a6, #3b82f6);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="dashboard-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="fas fa-tachometer-alt text-primary me-2"></i>Performance Dashboard</h2>
+                        <button class="refresh-btn" onclick="refreshDashboard()">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh
+                        </button>
+                    </div>
+                    
+                    <!-- Status Overview -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="metric-card">
+                                <div class="metric-value" id="avgResponseTime">--</div>
+                                <div class="metric-label">Avg Response Time (s)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="metric-card">
+                                <div class="metric-value" id="cacheHitRate">--</div>
+                                <div class="metric-label">Cache Hit Rate (%)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="metric-card">
+                                <div class="metric-value" id="apiStatus">--</div>
+                                <div class="metric-label">API Status</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="metric-card">
+                                <div class="metric-value" id="totalRequests">--</div>
+                                <div class="metric-label">Total Requests</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Charts -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="dashboard-card p-4">
+                                <h5><i class="fas fa-chart-line text-primary me-2"></i>Response Time Trends</h5>
+                                <div class="chart-container">
+                                    <canvas id="responseTimeChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="dashboard-card p-4">
+                                <h5><i class="fas fa-database text-primary me-2"></i>Cache Performance</h5>
+                                <div class="chart-container">
+                                    <canvas id="cacheChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- System Status -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="dashboard-card p-4">
+                                <h5><i class="fas fa-server text-primary me-2"></i>System Status</h5>
+                                <div id="systemStatus">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>DeepSeek API</span>
+                                        <span id="deepseekStatus">
+                                            <span class="status-indicator status-offline"></span>
+                                            <span>Checking...</span>
+                                        </span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>Database</span>
+                                        <span id="databaseStatus">
+                                            <span class="status-indicator status-offline"></span>
+                                            <span>Checking...</span>
+                                        </span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>Cache System</span>
+                                        <span id="cacheStatus">
+                                            <span class="status-indicator status-offline"></span>
+                                            <span>Checking...</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="dashboard-card p-4">
+                                <h5><i class="fas fa-info-circle text-primary me-2"></i>Cache Statistics</h5>
+                                <div id="cacheStats">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>Total Entries</span>
+                                        <span id="totalEntries">--</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>Valid Entries</span>
+                                        <span id="validEntries">--</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>Expired Entries</span>
+                                        <span id="expiredEntries">--</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>TTL (minutes)</span>
+                                        <span id="cacheTTL">--</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Activity -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="dashboard-card p-4">
+                                <h5><i class="fas fa-history text-primary me-2"></i>Recent Activity</h5>
+                                <div id="recentActivity" class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Question</th>
+                                                <th>Response Time</th>
+                                                <th>Source</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="activityTableBody">
+                                            <tr>
+                                                <td colspan="5" class="text-center">Loading recent activity...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let responseTimeChart, cacheChart;
+        let performanceData = {
+            responseTimes: [],
+            timestamps: [],
+            cacheHits: 0,
+            cacheMisses: 0,
+            totalRequests: 0
+        };
+
+        // Initialize charts
+        function initializeCharts() {
+            // Response Time Chart
+            const responseCtx = document.getElementById('responseTimeChart').getContext('2d');
+            responseTimeChart = new Chart(responseCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Response Time (seconds)',
+                        data: [],
+                        borderColor: '#14b8a6',
+                        backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Response Time (s)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Cache Performance Chart
+            const cacheCtx = document.getElementById('cacheChart').getContext('2d');
+            cacheChart = new Chart(cacheCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Cache Hits', 'Cache Misses'],
+                    datasets: [{
+                        data: [0, 0],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Refresh dashboard data
+        function refreshDashboard() {
+            fetch('/api/performance')
+                .then(response => response.json())
+                .then(data => {
+                    updateMetrics(data);
+                    updateCharts(data);
+                    updateSystemStatus(data);
+                    updateCacheStats(data);
+                    updateRecentActivity(data.recent_activity || []);
+                })
+                .catch(error => {
+                    console.error('Error fetching performance data:', error);
+                });
+        }
+
+        // Update metrics
+        function updateMetrics(data) {
+            document.getElementById('avgResponseTime').textContent = 
+                data.avg_response_time ? data.avg_response_time.toFixed(2) : '--';
+            document.getElementById('cacheHitRate').textContent = 
+                data.cache_hit_rate ? data.cache_hit_rate.toFixed(1) : '--';
+            document.getElementById('apiStatus').textContent = 
+                data.api_available ? 'Online' : 'Offline';
+            document.getElementById('totalRequests').textContent = 
+                data.total_requests || 0;
+        }
+
+        // Update charts
+        function updateCharts(data) {
+            // Update response time chart
+            if (data.response_times && data.response_times.length > 0) {
+                responseTimeChart.data.labels = data.response_times.map((_, i) => `T${i + 1}`);
+                responseTimeChart.data.datasets[0].data = data.response_times;
+                responseTimeChart.update();
+            }
+
+            // Update cache chart
+            const hits = data.cache_hits || 0;
+            const misses = data.cache_misses || 0;
+            cacheChart.data.datasets[0].data = [hits, misses];
+            cacheChart.update();
+        }
+
+        // Update system status
+        function updateSystemStatus(data) {
+            updateStatusIndicator('deepseekStatus', data.api_available);
+            updateStatusIndicator('databaseStatus', data.database_available);
+            updateStatusIndicator('cacheStatus', data.cache_available);
+        }
+
+        // Update status indicator
+        function updateStatusIndicator(elementId, isOnline) {
+            const element = document.getElementById(elementId);
+            const indicator = element.querySelector('.status-indicator');
+            const text = element.querySelector('span:last-child');
+            
+            if (isOnline) {
+                indicator.className = 'status-indicator status-online';
+                text.textContent = 'Online';
+            } else {
+                indicator.className = 'status-indicator status-offline';
+                text.textContent = 'Offline';
+            }
+        }
+
+        // Update cache statistics
+        function updateCacheStats(data) {
+            const stats = data.cache_stats || {};
+            document.getElementById('totalEntries').textContent = stats.total_entries || '--';
+            document.getElementById('validEntries').textContent = stats.valid_entries || '--';
+            document.getElementById('expiredEntries').textContent = stats.expired_entries || '--';
+            document.getElementById('cacheTTL').textContent = stats.ttl_minutes || '--';
+        }
+
+        // Update recent activity
+        function updateRecentActivity(activities) {
+            const tbody = document.getElementById('activityTableBody');
+            if (!activities || activities.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">No recent activity</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = activities.map(activity => `
+                <tr>
+                    <td>${new Date(activity.timestamp).toLocaleTimeString()}</td>
+                    <td>${activity.question.substring(0, 50)}${activity.question.length > 50 ? '...' : ''}</td>
+                    <td>${activity.response_time ? activity.response_time.toFixed(2) + 's' : '--'}</td>
+                    <td>${activity.source || '--'}</td>
+                    <td>
+                        <span class="badge ${activity.status === 'success' ? 'bg-success' : 'bg-danger'}">
+                            ${activity.status || 'unknown'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(refreshDashboard, 30000);
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            refreshDashboard();
+        });
+    </script>
+</body>
+</html>
