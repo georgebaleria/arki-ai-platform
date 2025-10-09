@@ -7,16 +7,21 @@ from dotenv import load_dotenv
 from response_cache import response_cache
 
 # Load environment variables
-# Try local config first, then fall back to template config
+# Try multiple sources for production compatibility
 if os.path.exists('config.local.env'):
     load_dotenv('config.local.env')
-else:
+elif os.path.exists('config.env'):
     load_dotenv('config.env')
+else:
+    # For production environments like Railway, load from system environment
+    pass
 
 class DeepSeekService:
     def __init__(self):
         self.api_key = os.getenv('DEEPSEEK_API_KEY')
         self.client = None
+        
+        # Debug API key loading (removed for security)
         
         if self.api_key and self.api_key != 'your_deepseek_api_key_here' and self.api_key.startswith('sk-'):
             try:

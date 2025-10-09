@@ -18,11 +18,14 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Load environment variables
-# Try local config first, then fall back to template config
+# Try multiple sources for production compatibility
 if os.path.exists('config.local.env'):
     load_dotenv('config.local.env')
-else:
+elif os.path.exists('config.env'):
     load_dotenv('config.env')
+else:
+    # For production environments like Railway, load from system environment
+    pass
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'your-secret-key-here')
@@ -394,7 +397,7 @@ def initialize_app():
             arki_ai = ArkiAIService(db, Law, Section, Conversation, Message)
             
             # Initialize auto-sync components
-            init_database_monitor(app, db)
+            init_database_monitor(app, db, Law)
             init_realtime_updater(app)
             
             # Set up event listeners after models are defined
