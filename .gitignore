@@ -40,6 +40,8 @@ venv.bak/
 config.env
 *API*Configuration.env
 *API*Configuration.txt
+DEEPSEEK_API_KEY.env
+*.env
 
 # IDE
 .vscode/

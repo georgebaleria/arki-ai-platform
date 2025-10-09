@@ -4,11 +4,24 @@ from datetime import datetime
 import os
 import uuid
 import json
+import logging
 from dotenv import load_dotenv
 from ai_service import ArkiAIService
 
+# Import auto-sync components
+from database_monitor import init_database_monitor, get_database_monitor
+from realtime_updater import init_realtime_updater, get_realtime_updater
+
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 # Load environment variables
-load_dotenv('config.env')
+# Try local config first, then fall back to template config
+if os.path.exists('config.local.env'):
+    load_dotenv('config.local.env')
+else:
+    load_dotenv('config.env')
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'your-secret-key-here')
@@ -271,6 +284,40 @@ def initialize_app():
             # Create AI service instance
             arki_ai = ArkiAIService(db, Law, Section, Conversation, Message)
             
+            # Initialize auto-sync components
+            init_database_monitor(app, db)
+            init_realtime_updater(app)
+            
+            # Set up event listeners after models are defined
+            from sqlalchemy import event
+            from database_monitor import get_database_monitor
+            
+            @event.listens_for(Law, 'after_insert')
+            def law_inserted(mapper, connection, target):
+                logger.info(f"New law inserted: {target.code} - {target.title}")
+                db_monitor = get_database_monitor()
+                if db_monitor:
+                    db_monitor._trigger_update()
+            
+            @event.listens_for(Law, 'after_update')
+            def law_updated(mapper, connection, target):
+                logger.info(f"Law updated: {target.code} - {target.title}")
+                db_monitor = get_database_monitor()
+                if db_monitor:
+                    db_monitor._trigger_update()
+            
+            @event.listens_for(Law, 'after_delete')
+            def law_deleted(mapper, connection, target):
+                logger.info(f"Law deleted: {target.code} - {target.title}")
+                db_monitor = get_database_monitor()
+                if db_monitor:
+                    db_monitor._trigger_update()
+            
+            # Start database monitoring
+            db_monitor = get_database_monitor()
+            if db_monitor:
+                db_monitor.start_monitoring()
+            
             # Initialize AI service with laws database
             arki_ai.laws_database = arki_ai._load_laws_database()
             
@@ -323,6 +370,55 @@ def initialize_app():
     except Exception as e:
         print(f"Error initializing app: {e}")
         # Don't fail completely, just log the error
+
+# Auto-sync API endpoints
+@app.route('/api/check-updates')
+def check_updates():
+    """Check for database updates"""
+    try:
+        updater = get_realtime_updater()
+        if updater:
+            updates = updater.check_for_updates()
+            return jsonify(updates)
+        return jsonify({'updated': False})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/law-summary')
+def get_law_summary():
+    """Get law summary for homepage"""
+    try:
+        updater = get_realtime_updater()
+        if updater:
+            summary = updater.get_law_summary()
+            return jsonify(summary)
+        return jsonify({'total_laws': 0, 'categories': {}})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/law-categories')
+def get_law_categories():
+    """Get law categories for filters"""
+    try:
+        updater = get_realtime_updater()
+        if updater:
+            categories = updater.get_law_categories()
+            return jsonify(categories)
+        return jsonify([])
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/force-update')
+def force_update():
+    """Force a manual database update"""
+    try:
+        db_monitor = get_database_monitor()
+        if db_monitor:
+            db_monitor.force_update()
+            return jsonify({'success': True, 'message': 'Database update triggered'})
+        return jsonify({'error': 'Database monitor not available'}), 500
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 # Initialize the app
 initialize_app()

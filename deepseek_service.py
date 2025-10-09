@@ -5,7 +5,11 @@ from typing import List, Dict, Any, Optional
 from dotenv import load_dotenv
 
 # Load environment variables
-load_dotenv('config.env')
+# Try local config first, then fall back to template config
+if os.path.exists('config.local.env'):
+    load_dotenv('config.local.env')
+else:
+    load_dotenv('config.env')
 
 class DeepSeekService:
     def __init__(self):

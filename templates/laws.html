@@ -23,9 +23,11 @@
             <select class="form-select" id="categoryFilter" style="box-shadow: var(--shadow-md); border: none; padding: var(--space-4); font-size: var(--font-size-base);">
                 <option value="">All Categories</option>
                 <option value="Building Laws">Building Laws</option>
-                <option value="Construction Laws">Construction Laws</option>
-                <option value="Climate Policies">Climate Policies</option>
+                <option value="Professional Practice">Professional Practice</option>
                 <option value="Cultural Heritage">Cultural Heritage</option>
+                <option value="Climate & Environment">Climate & Environment</option>
+                <option value="Fire Safety">Fire Safety</option>
+                <option value="Accessibility">Accessibility</option>
             </select>
         </div>
     </div>
@@ -99,8 +101,8 @@ function filterLaws() {
     let visibleCount = 0;
     
     lawItems.forEach(item => {
-        const title = item.querySelector('.card-title').textContent.toLowerCase();
-        const description = item.querySelector('.card-text').textContent.toLowerCase();
+        const title = item.querySelector('h5').textContent.toLowerCase();
+        const description = item.querySelector('p').textContent.toLowerCase();
         const lawCategory = item.dataset.category;
         
         const matchesSearch = title.includes(searchTerm) || description.includes(searchTerm);
