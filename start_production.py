@@ -26,11 +26,17 @@ def start_production():
     
     # Initialize database first
     try:
-        from init_production_db import init_production_database
-        init_production_database()
+        from force_production_db_update import force_update_production_database
+        force_update_production_database()
     except Exception as e:
         print(f"Database initialization error: {e}")
-        # Continue anyway, database might already be initialized
+        # Try fallback initialization
+        try:
+            from init_production_db import init_production_database
+            init_production_database()
+        except Exception as fallback_error:
+            print(f"Fallback database initialization also failed: {fallback_error}")
+            # Continue anyway, database might already be initialized
     
     # Import and start the Flask app
     from app import app, initialize_app
