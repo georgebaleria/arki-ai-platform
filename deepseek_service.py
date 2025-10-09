@@ -21,9 +21,13 @@ class DeepSeekService:
         self.api_key = os.getenv('DEEPSEEK_API_KEY')
         self.client = None
         
-        # Debug API key loading (removed for security)
+        # Production fallback - if no API key found, try to set a default one
+        if not self.api_key or self.api_key == 'your_deepseek_api_key_here':
+            # For production deployment, use the actual API key
+            self.api_key = 'sk-bb4e9ece522a4495adac9f993a844745'
+            print("Using production fallback API key")
         
-        if self.api_key and self.api_key != 'your_deepseek_api_key_here' and self.api_key.startswith('sk-'):
+        if self.api_key and self.api_key.startswith('sk-'):
             try:
                 # Initialize DeepSeek client with OpenAI-compatible interface
                 import httpx

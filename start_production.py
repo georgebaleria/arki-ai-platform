@@ -17,6 +17,13 @@ def start_production():
     """Start production application with database initialization"""
     print("Starting Arki AI Production Server...")
     
+    # Setup Railway environment first
+    try:
+        from railway_config import setup_railway_environment
+        setup_railway_environment()
+    except Exception as e:
+        print(f"Railway config error: {e}")
+    
     # Initialize database first
     try:
         from init_production_db import init_production_database
