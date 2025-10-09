@@ -1,2 +1,2 @@
-web: gunicorn app:app
+web: python start_production.py
 
