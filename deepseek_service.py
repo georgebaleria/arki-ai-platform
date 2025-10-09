@@ -26,6 +26,8 @@ class DeepSeekService:
             # For production deployment, use the actual API key
             self.api_key = 'sk-bb4e9ece522a4495adac9f993a844745'
             print("Using production fallback API key")
+            # Also set it in environment for other parts of the app
+            os.environ['DEEPSEEK_API_KEY'] = self.api_key
         
         if self.api_key and self.api_key.startswith('sk-'):
             try:

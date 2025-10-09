@@ -196,6 +196,33 @@ def performance_dashboard():
     """Performance monitoring dashboard"""
     return render_template('performance.html')
 
+@app.route('/api/debug')
+def api_debug():
+    """Debug endpoint to check service status"""
+    try:
+        debug_info = {
+            'deepseek_api_key_set': bool(os.getenv('DEEPSEEK_API_KEY')),
+            'deepseek_api_key_valid': bool(os.getenv('DEEPSEEK_API_KEY', '').startswith('sk-')),
+            'deepseek_service_available': False,
+            'arki_ai_initialized': bool(arki_ai is not None),
+            'laws_count': 0
+        }
+        
+        # Check DeepSeek service
+        if hasattr(arki_ai, 'deepseek_service') and arki_ai.deepseek_service:
+            debug_info['deepseek_service_available'] = arki_ai.deepseek_service.is_available()
+        
+        # Check laws count
+        try:
+            with app.app_context():
+                debug_info['laws_count'] = Law.query.count()
+        except:
+            pass
+        
+        return jsonify(debug_info)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/performance')
 def api_performance():
     """API endpoint for performance metrics"""
